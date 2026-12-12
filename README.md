@@ -1,67 +1,57 @@
 # slsk-search
 
-Searches the Soulseek network for every line in a text file and writes ranked results to JSON and CSV. It's built on [aioslsk](https://github.com/JurgenR/aioslsk), a Python implementation of the reverse-engineered Soulseek protocol.
+A long-running Soulseek downloader for a wanted list of releases. You give it `Artist - Title` lines. It searches for each one, picks the best complete folder, downloads it into a folder per release, moves on to another source when one fails or stalls, and searches again later for anything it couldn't find. It's built on [aioslsk](https://github.com/JurgenR/aioslsk), a Python implementation of the reverse-engineered Soulseek protocol.
 
-It only searches and reports. It never downloads anything and shares nothing. Use it to find material you're allowed to have: freely licensed releases, public-domain recordings, or your own uploads.
+Use it for material you're allowed to have: freely licensed releases, public-domain recordings or your own uploads.
 
 ## Setup
 
 ```sh
 uv sync
+uv run slsk init      # creates ~/.slsk-search/config.toml
+uv run slsk login     # checks your credentials and saves the password to the Keychain
 ```
 
-You need a Soulseek account. If the username doesn't exist yet, the server registers it on your first login with whatever password you supply.
-
-```sh
-export SLSK_USERNAME=your-name
-export SLSK_PASSWORD=your-password
-```
-
-If these aren't set, the tool asks for them when it starts.
+If the username doesn't exist yet, Soulseek registers it on your first login. Edit `~/.slsk-search/config.toml` to set the downloads folder (`~/Music/Soulseek` by default), preferred formats, shared folders and pacing. Set `SLSK_HOME` to keep everything somewhere else.
 
 ## Usage
 
-Put one search per line in a file. Blank lines and lines starting with `#` are ignored, and duplicates are removed.
-
-```text
-# queries.txt
-Kevin MacLeod - Monkeys Spinning Monkeys
-Josh Woodward - Swansong
+```sh
+uv run slsk add eps.txt          # one "Artist - Title" per line; # comments and blank lines are ignored
+uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes where it left off
+uv run slsk status               # progress summary (--json for agents)
+uv run slsk list --status given_up
+uv run slsk retry --given-up     # search again for everything that was given up
+uv run slsk skip 12 15           # stop looking for these releases
 ```
+
+To keep it going across logouts and reboots:
 
 ```sh
-uv run slsk-search queries.txt
-uv run slsk-search queries.txt --formats flac,mp3 --free-slots-only -o out/run1
-cat queries.txt | uv run slsk-search -
+uv run slsk service install --keep-awake   # launchd agent; --keep-awake stops the Mac sleeping on mains power
+uv run slsk service status
+uv run slsk service restart
+uv run slsk service uninstall
 ```
 
-Each search collects results for `--window` seconds (15 by default), with `--concurrency` searches in flight at once (3 by default). When it finishes it writes `results.json` and `results.csv`, or files named after your `-o` prefix. Press Ctrl-C at any point and it still saves the searches that have finished.
+Logs go to `~/.slsk-search/logs/`.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--formats flac,mp3` | any | Only keep these extensions, ranked in the order given |
-| `--min-bitrate 256` | 0 | Drop files reporting a lower bitrate. Files that report no bitrate (often lossless) are kept |
-| `--free-slots-only` | off | Only keep users with a free upload slot right now |
-| `--limit 10` | 10 | Matches kept per search |
-| `--window 15` | 15 | Seconds to collect results per search |
-| `--concurrency 3` | 3 | Searches in flight at once |
-| `--port 60000` | 60000 | Listening port (the obfuscated port is this plus one) |
-| `--no-upnp` | off | Don't ask the router to forward the listening port |
+### One-off searches
 
-Results within each search are ranked by:
+`slsk search FILE` searches each line once and writes ranked file matches to `results.json` and `results.csv` without downloading anything. Add `--download` to put the lines on the wanted list and run until they're done.
 
-1. Users with a free upload slot first
-2. Your `--formats` order, if given
-3. Lossless before lossy
-4. Higher bitrate
-5. Shorter queue
-6. Faster upload speed
+## How it decides
 
-## Notes
+- **Matching:** a folder only counts if every word of the release line appears in its path, and only audio files are fetched. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
+- **Ranking:** users with a free upload slot come first, then your `formats` order, then more tracks, then lossless before lossy, then higher bitrate, then shorter queue, then faster speed.
+- **Downloads:** up to `max_active_releases` (5) download at once, never two from the same user.
+- **Failures:** a source that fails, or sends nothing for `stall_timeout` (1 hour), is dropped along with its partial files, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
+- **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way.
+- **Restarts:** unfinished files resume from where they stopped.
 
-- Peers do the matching on their side, so the query terms have to appear somewhere in the file's path. Terms with no letters or digits, such as the `-` in `Artist - Title`, are dropped before sending, because a leading `-` means "exclude" on Soulseek.
-- Searches reach peers through the server and the distributed network. Most results arrive within 5 to 10 seconds. A longer `--window` picks up stragglers.
-- Don't fire off hundreds of searches with high concurrency. The server can throttle or temporarily ban accounts that search too often.
+## Agents and the dashboard
+
+`.claude/skills/soulseek-downloads/SKILL.md` is the playbook for an agent supervising a long run: loading lists, keeping the service alive, triaging releases it can't find, and refreshing the live dashboard from `slsk dashboard-data`. The dashboard page's source is `dashboard/index.html`.
 
 ## Development
 
