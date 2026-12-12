@@ -12,6 +12,7 @@ from pathlib import Path
 from aioslsk.exceptions import AuthenticationError
 from aioslsk.search.model import SearchResult
 
+from . import launchd
 from .config import Config, initialise_home, load_config, set_username
 from .credentials import MissingCredentialsError, resolve_credentials, store_password
 from .matches import Criteria, rank, to_matches
@@ -213,6 +214,23 @@ def search_command(args: Namespace, config: Config) -> int:
     return 0
 
 
+def service_command(args: Namespace, config: Config) -> int:
+    actions = {
+        "install": lambda: {"installed": str(launchd.install(config.home, args.keep_awake))},
+        "uninstall": lambda: {"removed": launchd.uninstall()},
+        "restart": lambda: {"restarted": launchd.restart()},
+        "status": launchd_state,
+    }
+    result = actions[args.action]()
+    emit(args, result, "\n".join(f"{key}: {value}" for key, value in result.items()))
+    return 0
+
+
+def launchd_state() -> dict[str, object]:
+    state = launchd.state()
+    return {"installed": state.installed, "loaded": state.loaded, "pid": state.pid, "last_exit": state.last_exit}
+
+
 COMMANDS = {
     "init": init_command,
     "login": login_command,
@@ -223,6 +241,7 @@ COMMANDS = {
     "skip": skip_command,
     "run": run_command,
     "search": search_command,
+    "service": service_command,
 }
 
 

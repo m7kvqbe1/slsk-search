@@ -60,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--until-done", action="store_true", help="exit once nothing is due or in flight")
     run.add_argument("-v", "--verbose", action="store_true", help="show aioslsk debug logging")
 
+    service = commands.add_parser("service", help="manage the launchd agent that keeps `slsk run` going")
+    service.add_argument("action", choices=("install", "uninstall", "restart", "status"))
+    service.add_argument("--keep-awake", action="store_true", help="stop the Mac sleeping on mains power while running")
+    add_json_flag(service)
+
     add_search_parser(commands)
     return parser
 
