@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import Config
-from .folders import FolderFile, is_audio, rank_folders
+from .folders import FolderFile, rank_folders, single_format
 from .network import Gateway, TransferStatus
 from .releases import UNSAFE_PATH_CHARACTERS
 from .store import Download, Release, RetryPolicy, Store, StoredCandidate, StoredFile
@@ -79,7 +79,7 @@ class Service:
 
     async def start(self, release: Release, candidate: StoredCandidate) -> None:
         listed = await self.gateway.list_folder(candidate.username, candidate.folder)
-        audio = [file for file in listed or [] if is_audio(file.remote_path)]
+        audio = single_format(listed or [], self.config.formats)
         plan = self.local_plan(release, audio or list(candidate.files))
         self.store.start_download(release.id, candidate.id, plan, self.clock())
 

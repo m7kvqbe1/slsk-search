@@ -109,3 +109,16 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
     results = [search_result("u", [file_data(f"{folder}\\01 Track.flac")])]
 
     assert bool(rank_folders(SLIP, results)) is matches
+
+
+@pytest.mark.parametrize(
+    ("formats", "extension"),
+    [((), "flac"), (("mp3",), "mp3"), (("mp3", "flac"), "mp3")],
+)
+def test_folders_holding_several_formats_keep_only_one(formats, extension):
+    names = ["01 Kindred.flac", "01 Kindred.mp3", "02 Loner.flac", "02 Loner.mp3"]
+
+    [candidate] = rank_folders(RELEASE, [kindred("alice", names)], formats=formats)
+
+    assert {file.extension for file in candidate.files} == {extension}
+    assert candidate.tracks == 2

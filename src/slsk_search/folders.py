@@ -1,7 +1,7 @@
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 
 from aioslsk.protocol.primitives import AttributeKey, FileData
@@ -64,6 +64,24 @@ def split_remote_path(path: str) -> tuple[str, str]:
 
 def is_audio(path: str) -> bool:
     return file_extension(path) in AUDIO_EXTENSIONS
+
+
+def single_format(files: Iterable[FolderFile], formats: tuple[str, ...] = ()) -> list[FolderFile]:
+    audio = [file for file in files if is_audio(file.remote_path)]
+    counts = Counter(file.extension for file in audio)
+
+    if not counts:
+        return []
+
+    chosen = min(
+        counts,
+        key=lambda extension: (
+            format_rank(formats, extension),
+            extension not in LOSSLESS_EXTENSIONS,
+            -counts[extension],
+        ),
+    )
+    return [file for file in audio if file.extension == chosen]
 
 
 def to_folder_file(item: FileData) -> FolderFile:
@@ -130,7 +148,11 @@ def rank_folders(
     min_bitrate: int = 0,
     limit: int = 10,
 ) -> list[FolderCandidate]:
-    candidates = (candidate for result in results for candidate in folders_of(result))
+    candidates = (
+        replace(candidate, files=tuple(single_format(candidate.files, formats)))
+        for result in results
+        for candidate in folders_of(result)
+    )
     relevant = (candidate for candidate in candidates if matches_release(release, candidate))
     accepted = filter(partial(acceptable, formats, min_bitrate), relevant)
     return sorted(accepted, key=partial(folder_sort_key, formats))[:limit]

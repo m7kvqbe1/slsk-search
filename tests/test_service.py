@@ -97,6 +97,17 @@ def test_start_downloads_whole_listed_folder_into_release_directory(store, confi
     ]
 
 
+def test_start_downloads_one_format_from_a_mixed_folder(store, config):
+    names = ("01 Kindred.flac", "01 Kindred.mp3", "02 Loner.flac", "02 Loner.mp3")
+    listing = [FolderFile(f"{folder('alice')}\\{name}", 1000) for name in names]
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]}, listings={("alice", folder("alice")): listing})
+    service = prepared(store, config, gateway)
+
+    run(service.start_downloads())
+
+    assert [remote.rsplit("\\", 1)[1] for _, remote, _ in gateway.queued] == ["01 Kindred.flac", "02 Loner.flac"]
+
+
 def test_start_downloads_falls_back_to_search_files_and_limits_one_release_per_user(store, config):
     gateway = FakeGateway(
         results={
