@@ -1,3 +1,4 @@
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from .matches import LOSSLESS_EXTENSIONS, file_extension, format_rank
 from .releases import ReleaseSpec, tokens
 
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
+DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,8 +90,15 @@ def folders_of(result: SearchResult) -> list[FolderCandidate]:
     ]
 
 
+def own_name(folder: str) -> str:
+    parent, leaf = split_remote_path(folder)
+    return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
+
+
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
-    return tokens(release.query) <= tokens(candidate.folder)
+    return tokens(release.title) <= tokens(own_name(candidate.folder)) and tokens(release.artist) <= tokens(
+        candidate.folder
+    )
 
 
 def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate) -> bool:

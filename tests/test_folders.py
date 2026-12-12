@@ -89,3 +89,23 @@ def test_min_bitrate_drops_low_quality_folders_but_keeps_unknown_bitrate():
     ]
 
     assert [c.username for c in rank_folders(RELEASE, results, min_bitrate=256)] == ["unknown"]
+
+
+SLIP = parse_release("Nine Inch Nails - The Slip")
+
+
+@pytest.mark.parametrize(
+    ("folder", "matches"),
+    [
+        ("@@x\\Nine Inch Nails\\07 Ghosts I–IV and The Slip Era (2008)\\2008 - Halo 26 - Ghosts I–IV", False),
+        ("@@x\\Nine Inch Nails\\07 Ghosts I–IV and The Slip Era (2008)\\2008 - Halo 27 - The Slip", True),
+        ("@@x\\Music\\Nine Inch Nails - The Slip (2008) [FLAC]", True),
+        ("@@x\\Music\\Nine Inch Nails - The Slip (2008)\\CD1", True),
+        ("@@x\\Music\\Nine Inch Nails - The Slip (2008)\\Disc 2", True),
+        ("@@x\\Music\\The Slip\\Artwork", False),
+    ],
+)
+def test_release_title_must_be_in_the_folders_own_name(folder, matches):
+    results = [search_result("u", [file_data(f"{folder}\\01 Track.flac")])]
+
+    assert bool(rank_folders(SLIP, results)) is matches
