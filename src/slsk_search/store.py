@@ -370,6 +370,9 @@ class Store:
             "UPDATE releases SET progress_at = ?, updated_at = ? WHERE id = ?", (now, now, release_id)
         )
 
+    def reset_progress_clocks(self, now: float) -> None:
+        self.connection.execute("UPDATE releases SET progress_at = ? WHERE status = 'downloading'", (now,))
+
     def complete(self, release_id: int, now: float) -> None:
         with self.transaction() as connection:
             connection.execute(

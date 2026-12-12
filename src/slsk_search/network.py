@@ -1,26 +1,74 @@
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Protocol
 
 from aioslsk.client import SoulSeekClient
+from aioslsk.commands import PeerGetDirectoryContentCommand
+from aioslsk.exceptions import AioSlskException
 from aioslsk.search.model import SearchRequest, SearchResult
 from aioslsk.settings import (
     CredentialsSettings,
     ListeningSettings,
     NetworkSettings,
+    ReconnectSettings,
+    ServerSettings,
     Settings,
+    SharedDirectorySettingEntry,
     SharesSettings,
     UpnpSettings,
 )
+from aioslsk.shares.cache import SharesShelveCache
+from aioslsk.transfer.model import Transfer, TransferDirection
+from aioslsk.transfer.state import TransferState
 
+from .config import Config
+from .credentials import Credentials
+from .folders import FolderFile, to_folder_file
 from .queries import normalise_query
+
+TRANSFER_STATES = {
+    TransferState.UNSET: "queued",
+    TransferState.VIRGIN: "queued",
+    TransferState.QUEUED: "queued",
+    TransferState.INITIALIZING: "downloading",
+    TransferState.DOWNLOADING: "downloading",
+    TransferState.INCOMPLETE: "incomplete",
+    TransferState.COMPLETE: "complete",
+    TransferState.FAILED: "failed",
+    TransferState.ABORTED: "aborted",
+    TransferState.PAUSED: "paused",
+}
+
+FOLDER_LISTING_TIMEOUT = 30
 
 
 class SearchManager(Protocol):
     async def search(self, query: str) -> SearchRequest: ...
 
     def remove_request(self, request: SearchRequest | int) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class TransferStatus:
+    state: str
+    received: int
+    reason: str | None
+
+
+class Gateway(Protocol):
+    async def search(self, query: str, window: float) -> list[SearchResult]: ...
+
+    async def list_folder(self, username: str, folder: str) -> list[FolderFile] | None: ...
+
+    async def download(self, username: str, remote_path: str, local_path: str) -> None: ...
+
+    def transfer_status(self, username: str, remote_path: str) -> TransferStatus | None: ...
+
+    async def discard(self, username: str, remote_path: str) -> None: ...
+
+    def download_speed(self) -> float: ...
 
 
 def build_settings(username: str, password: str, port: int, upnp: bool) -> Settings:
@@ -34,9 +82,26 @@ def build_settings(username: str, password: str, port: int, upnp: bool) -> Setti
     )
 
 
+def service_settings(config: Config, credentials: Credentials) -> Settings:
+    return Settings(
+        credentials=CredentialsSettings(username=credentials.username, password=credentials.password),
+        shares=SharesSettings(
+            scan_on_start=bool(config.shared_dirs),
+            download=str(config.downloads_dir),
+            directories=[SharedDirectorySettingEntry(path=str(path)) for path in config.shared_dirs],
+        ),
+        network=NetworkSettings(
+            server=ServerSettings(reconnect=ReconnectSettings(auto=True)),
+            listening=ListeningSettings(port=config.listen_port, obfuscated_port=config.listen_port + 1),
+            upnp=UpnpSettings(enabled=config.upnp),
+        ),
+    )
+
+
 @asynccontextmanager
-async def connected_client(settings: Settings) -> AsyncIterator[SoulSeekClient]:
-    async with SoulSeekClient(settings) as client:
+async def connected_client(settings: Settings, data_dir: str | None = None) -> AsyncIterator[SoulSeekClient]:
+    shares_cache = SharesShelveCache(data_dir) if data_dir else None
+    async with SoulSeekClient(settings, shares_cache=shares_cache) as client:
         await client.login()
         yield client
 
@@ -62,3 +127,69 @@ async def search_all(
             on_complete(query, await search(searches, query, window))
 
     await asyncio.gather(*(run(query) for query in queries))
+
+
+def join_remote(folder: str, name: str) -> str:
+    separator = "\\" if "\\" in folder else "/"
+    return name if name.startswith(folder) else f"{folder}{separator}{name}"
+
+
+class AioslskGateway:
+    def __init__(self, client: SoulSeekClient):
+        self.client = client
+
+    async def search(self, query: str, window: float) -> list[SearchResult]:
+        return await search(self.client.searches, query, window)
+
+    async def list_folder(self, username: str, folder: str) -> list[FolderFile] | None:
+        try:
+            directories = await self.client.execute(
+                PeerGetDirectoryContentCommand(username, folder), response=True, timeout=FOLDER_LISTING_TIMEOUT
+            )
+        except (TimeoutError, AioSlskException, OSError):
+            return None
+
+        files = [
+            to_folder_file(item)
+            for directory in directories or []
+            if directory.name == folder
+            for item in directory.files
+        ]
+        return [FolderFile(join_remote(folder, file.remote_path), file.size, file.bitrate) for file in files] or None
+
+    def find(self, username: str, remote_path: str) -> Transfer | None:
+        return self.client.transfers.find_transfer(username, remote_path, TransferDirection.DOWNLOAD)
+
+    async def download(self, username: str, remote_path: str, local_path: str) -> None:
+        existing = self.find(username, remote_path)
+
+        if existing is not None:
+            if existing.state.VALUE != TransferState.COMPLETE:
+                await existing.state.queue()
+            return
+
+        transfer = Transfer(username, remote_path, TransferDirection.DOWNLOAD)
+        transfer.local_path = local_path
+        added = await self.client.transfers.add(transfer)
+        await added.state.queue()
+
+    def transfer_status(self, username: str, remote_path: str) -> TransferStatus | None:
+        transfer = self.find(username, remote_path)
+
+        if transfer is None:
+            return None
+
+        return TransferStatus(
+            TRANSFER_STATES.get(transfer.state.VALUE, "queued"),
+            transfer.bytes_transfered,
+            transfer.fail_reason or transfer.abort_reason,
+        )
+
+    async def discard(self, username: str, remote_path: str) -> None:
+        transfer = self.find(username, remote_path)
+
+        if transfer is not None:
+            await self.client.transfers.remove(transfer)
+
+    def download_speed(self) -> float:
+        return self.client.transfers.get_download_speed()

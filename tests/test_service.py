@@ -1,0 +1,195 @@
+import asyncio
+
+import pytest
+from factories import file_data, search_result
+from fakes import Clock, FakeGateway
+
+from slsk_search import service as service_module
+from slsk_search.config import Config
+from slsk_search.folders import FolderFile
+from slsk_search.network import TransferStatus
+from slsk_search.releases import parse_release
+from slsk_search.service import Service
+from slsk_search.store import Store
+
+QUERY = "Burial Kindred EP"
+
+
+def folder(username):
+    return f"@@{username}\\Burial - Kindred EP"
+
+
+def kindred(username, names=("01 Kindred.flac", "02 Loner.flac"), **kwargs):
+    return search_result(username, [file_data(f"{folder(username)}\\{name}") for name in names], **kwargs)
+
+
+@pytest.fixture
+def config(tmp_path):
+    return Config(
+        home=tmp_path,
+        downloads_dir=tmp_path / "music",
+        search_window=0,
+        search_interval=0,
+        stall_timeout=100,
+        retry_backoff=(60,),
+        max_attempts=2,
+        max_active_releases=2,
+    )
+
+
+@pytest.fixture
+def store(tmp_path):
+    opened = Store(tmp_path / "state.db")
+    yield opened
+    opened.close()
+
+
+def make_service(store, config, gateway, clock=None):
+    return Service(store, gateway, config, clock=clock or Clock())
+
+
+def run(coroutine):
+    return asyncio.run(coroutine)
+
+
+def prepared(store, config, gateway, clock=None, lines=("Burial - Kindred EP",)):
+    store.add([parse_release(line) for line in lines], now=0)
+    service = make_service(store, config, gateway, clock)
+    for _ in lines:
+        run(service.search_next())
+    return service
+
+
+def test_search_records_ranked_candidates(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("bob", has_free_slots=False), kindred("alice")]})
+
+    prepared(store, config, gateway)
+
+    [release] = store.releases()
+    assert gateway.searched == [QUERY]
+    assert release.status == "found"
+    assert [candidate.username for candidate in store.candidates(release.id)] == ["alice", "bob"]
+    assert store.events()[0].message == "Burial - Kindred EP: 2 folders from 2 users"
+
+
+def test_search_without_results_waits_to_retry(store, config):
+    service = prepared(store, config, FakeGateway())
+
+    assert store.releases()[0].status == "pending"
+    assert run(service.search_next()) is None
+
+
+def test_start_downloads_whole_listed_folder_into_release_directory(store, config):
+    listing = [
+        FolderFile(f"{folder('alice')}\\{name}", 1000)
+        for name in ("01 Kindred.flac", "02 Loner.flac", "03 Ashtray Wasp.flac", "cover.jpg")
+    ]
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]}, listings={("alice", folder("alice")): listing})
+    service = prepared(store, config, gateway)
+
+    assert run(service.start_downloads()) == 1
+
+    target = config.downloads_dir / "Burial - Kindred EP"
+    assert [(local) for _, _, local in gateway.queued] == [
+        str(target / "01 Kindred.flac"),
+        str(target / "02 Loner.flac"),
+        str(target / "03 Ashtray Wasp.flac"),
+    ]
+
+
+def test_start_downloads_falls_back_to_search_files_and_limits_one_release_per_user(store, config):
+    gateway = FakeGateway(
+        results={
+            QUERY: [kindred("alice")],
+            "Burial Truant": [search_result("alice", [file_data("@@alice\\Burial - Truant\\1.mp3")])],
+        }
+    )
+    service = prepared(store, config, gateway, lines=("Burial - Kindred EP", "Burial - Truant"))
+
+    assert run(service.start_downloads()) == 1
+    assert {username for username, _, _ in gateway.queued} == {"alice"}
+    assert len(gateway.queued) == 2
+
+
+def test_completed_release_is_marked_done_and_transfers_released(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    assert store.releases()[0].status == "done"
+    assert len(gateway.discarded) == 2
+    assert store.events()[0].kind == "completed"
+
+
+def test_failed_source_is_cleaned_up_and_next_source_started(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice"), kindred("bob", has_free_slots=False)]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    partial = config.downloads_dir / "Burial - Kindred EP" / "01 Kindred.flac"
+    partial.parent.mkdir(parents=True)
+    partial.write_bytes(b"partial")
+
+    gateway.set_all("alice", "failed", reason="File not shared.")
+    run(service.monitor())
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert not partial.exists()
+    assert release.status == "downloading"
+    assert store.candidate(release.candidate_id).username == "bob"
+    assert "alice File not shared., trying next source" in [event.message.split(": ", 1)[1] for event in store.events()]
+
+
+def test_stalled_source_fails_after_timeout_but_progress_resets_the_clock(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    clock.now += 90
+    gateway.set_all("alice", "downloading", received=10)
+    run(service.monitor())
+    clock.now += 90
+    run(service.monitor())
+    assert store.releases()[0].status == "downloading"
+
+    clock.now += 20
+    run(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "pending"
+    assert release.last_error == "stalled for 2 min"
+
+
+def test_lost_transfers_are_requeued_but_finished_files_are_not(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    first, second = sorted(gateway.transfers)
+    gateway.transfers[first] = TransferStatus("complete", 1000, None)
+    run(service.monitor())
+
+    gateway.transfers.clear()
+    gateway.queued.clear()
+    run(service.monitor())
+
+    assert [remote for _, remote, _ in gateway.queued] == [second[1]]
+
+
+def test_run_until_done_downloads_everything_then_stops(store, config, monkeypatch):
+    monkeypatch.setattr(service_module, "MONITOR_INTERVAL", 0)
+    monkeypatch.setattr(service_module, "IDLE_SEARCH_POLL", 0)
+    store.add([parse_release("Burial - Kindred EP"), parse_release("Nobody - Nothing")], now=0)
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]}, auto_complete=True)
+    service = make_service(store, config, gateway)
+
+    run(asyncio.wait_for(service.run(asyncio.Event(), "me", until_done=True), timeout=5))
+
+    assert {release.line: release.status for release in store.releases()} == {
+        "Burial - Kindred EP": "done",
+        "Nobody - Nothing": "pending",
+    }
+    assert store.meta("service")["username"] == "me"

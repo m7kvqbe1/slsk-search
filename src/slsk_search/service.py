@@ -1,0 +1,237 @@
+import asyncio
+import logging
+import os
+import time
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .config import Config
+from .folders import FolderFile, is_audio, rank_folders
+from .network import Gateway, TransferStatus
+from .releases import UNSAFE_PATH_CHARACTERS
+from .store import Download, Release, RetryPolicy, Store, StoredCandidate, StoredFile
+
+logger = logging.getLogger(__name__)
+
+MONITOR_INTERVAL = 5
+IDLE_SEARCH_POLL = 30
+FAILED_STATES = frozenset({"failed", "aborted"})
+
+
+def safe_filename(name: str) -> str:
+    return UNSAFE_PATH_CHARACTERS.sub("_", name).strip(" .") or "untitled"
+
+
+def remembered(file: StoredFile) -> TransferStatus | None:
+    return TransferStatus(file.state, file.bytes, file.reason) if file.state == "complete" else None
+
+
+async def wait(stop: asyncio.Event, seconds: float) -> None:
+    with suppress(TimeoutError):
+        await asyncio.wait_for(stop.wait(), seconds)
+
+
+@dataclass
+class Service:
+    store: Store
+    gateway: Gateway
+    config: Config
+    clock: Callable[[], float] = time.time
+    started_at: float = field(default_factory=time.time)
+
+    @property
+    def policy(self) -> RetryPolicy:
+        return RetryPolicy(self.config.retry_backoff, self.config.max_attempts)
+
+    def log(self, release_id: int | None, kind: str, message: str) -> None:
+        logger.info("%s: %s", kind, message)
+        self.store.log(release_id, kind, message, self.clock())
+
+    async def search_next(self) -> Release | None:
+        release = self.store.next_due(self.clock())
+
+        if release is None:
+            return None
+
+        results = await self.gateway.search(release.spec.query, self.config.search_window)
+        candidates = rank_folders(
+            release.spec, results, self.config.formats, self.config.min_bitrate, self.config.max_candidates
+        )
+        status = self.store.record_search(release.id, candidates, self.policy, self.clock())
+        users = len({candidate.username for candidate in candidates})
+        summary = (
+            f"{len(candidates)} folders from {users} users"
+            if candidates
+            else f"no matching folders ({len(results)} users replied)"
+        )
+        self.log(release.id, "searched", f"{release.line}: {summary}")
+
+        if status == "given_up":
+            self.log(release.id, "given_up", f"{release.line}: gave up after {release.attempts + 1} searches")
+
+        return release
+
+    def local_plan(self, release: Release, files: list[FolderFile]) -> list[tuple[str, str, int]]:
+        target = self.config.downloads_dir / release.spec.directory_name
+        return [(file.remote_path, str(target / safe_filename(file.name)), file.size) for file in files]
+
+    async def start(self, release: Release, candidate: StoredCandidate) -> None:
+        listed = await self.gateway.list_folder(candidate.username, candidate.folder)
+        audio = [file for file in listed or [] if is_audio(file.remote_path)]
+        plan = self.local_plan(release, audio or list(candidate.files))
+        self.store.start_download(release.id, candidate.id, plan, self.clock())
+
+        for remote_path, local_path, _ in plan:
+            await self.gateway.download(candidate.username, remote_path, local_path)
+
+        self.log(release.id, "started", f"{release.line}: {len(plan)} files from {candidate.username}")
+
+    async def start_downloads(self) -> int:
+        active = self.store.downloads()
+        busy = {download.candidate.username for download in active}
+        slots = self.config.max_active_releases - len(active)
+        started = 0
+
+        while started < slots:
+            choice = self.store.next_download(busy)
+
+            if choice is None:
+                break
+
+            release, candidate = choice
+            await self.start(release, candidate)
+            busy.add(candidate.username)
+            started += 1
+
+        return started
+
+    def remove_local_files(self, download: Download) -> None:
+        root = self.config.downloads_dir.resolve()
+
+        for file in download.files:
+            path = Path(file.local_path)
+
+            if path.resolve().is_relative_to(root):
+                path.unlink(missing_ok=True)
+
+        directories = {Path(file.local_path).parent for file in download.files}
+
+        for directory in directories:
+            with suppress(OSError):
+                directory.rmdir()
+
+    async def fail(self, download: Download, reason: str) -> None:
+        for file in download.files:
+            await self.gateway.discard(download.candidate.username, file.remote_path)
+
+        self.remove_local_files(download)
+        status = self.store.fail_download(download.release.id, reason, self.policy, self.clock())
+        next_step = {"found": "trying next source", "pending": "searching again later"}.get(status, "giving up")
+        self.log(
+            download.release.id,
+            "failed",
+            f"{download.release.line}: {download.candidate.username} {reason}, {next_step}",
+        )
+
+    async def complete(self, download: Download) -> None:
+        for file in download.files:
+            await self.gateway.discard(download.candidate.username, file.remote_path)
+
+        self.store.complete(download.release.id, self.clock())
+        self.log(download.release.id, "completed", f"{download.release.line}: {len(download.files)} files")
+
+    async def refresh(self, download: Download) -> list[TransferStatus]:
+        username = download.candidate.username
+        statuses = [
+            self.gateway.transfer_status(username, file.remote_path) or remembered(file) for file in download.files
+        ]
+
+        for file, status in zip(download.files, statuses):
+            if status is None or status.state == "incomplete":
+                await self.gateway.download(username, file.remote_path, file.local_path)
+
+            if status is not None and (status.received, status.state, status.reason) != (
+                file.bytes,
+                file.state,
+                file.reason,
+            ):
+                self.store.update_file(file.id, status.received, status.state, status.reason)
+
+        return [status or TransferStatus("queued", file.bytes, None) for file, status in zip(download.files, statuses)]
+
+    async def check(self, download: Download) -> None:
+        now = self.clock()
+        statuses = await self.refresh(download)
+        failures = [status for status in statuses if status.state in FAILED_STATES]
+        progressed = sum(status.received for status in statuses) > sum(file.bytes for file in download.files)
+        idle_for = now - (download.release.progress_at or now)
+
+        if progressed:
+            self.store.mark_progress(download.release.id, now)
+
+        if all(status.state == "complete" for status in statuses):
+            await self.complete(download)
+            return
+
+        if failures:
+            await self.fail(download, failures[0].reason or failures[0].state)
+            return
+
+        if not progressed and idle_for > self.config.stall_timeout:
+            await self.fail(download, f"stalled for {round(idle_for / 60)} min")
+
+    async def monitor(self) -> None:
+        for download in self.store.downloads():
+            await self.check(download)
+
+    def heartbeat(self, username: str) -> None:
+        self.store.set_meta(
+            "service",
+            {
+                "pid": os.getpid(),
+                "username": username,
+                "started_at": self.started_at,
+                "heartbeat_at": self.clock(),
+                "download_speed": self.gateway.download_speed(),
+            },
+        )
+
+    def finished(self) -> bool:
+        counts = self.store.counts()
+        return counts["found"] == 0 and counts["downloading"] == 0 and self.store.next_due(self.clock()) is None
+
+    async def guarded(self, name: str, step: Callable[[], Awaitable[object]]) -> object:
+        try:
+            return await step()
+        except Exception as error:
+            logger.exception("%s failed", name)
+            self.store.log(None, "error", f"{name}: {error!r}", self.clock())
+            return None
+
+    async def search_loop(self, stop: asyncio.Event) -> None:
+        while not stop.is_set():
+            searched = await self.guarded("search", self.search_next)
+            await wait(stop, self.config.search_interval if searched else IDLE_SEARCH_POLL)
+
+    async def download_loop(self, stop: asyncio.Event, username: str, until_done: bool) -> None:
+        while not stop.is_set():
+            await self.guarded("monitor", self.monitor)
+            await self.guarded("start downloads", self.start_downloads)
+            self.heartbeat(username)
+
+            if until_done and self.finished():
+                stop.set()
+
+            await wait(stop, MONITOR_INTERVAL)
+
+    async def run(self, stop: asyncio.Event, username: str, until_done: bool = False) -> None:
+        self.store.reset_progress_clocks(self.clock())
+        self.log(None, "service", f"started as {username}")
+        try:
+            async with asyncio.TaskGroup() as group:
+                group.create_task(self.search_loop(stop))
+                group.create_task(self.download_loop(stop, username, until_done))
+        finally:
+            self.log(None, "service", "stopped")
