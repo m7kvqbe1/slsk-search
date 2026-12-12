@@ -1,0 +1,127 @@
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import partial
+
+from aioslsk.protocol.primitives import AttributeKey, FileData
+from aioslsk.search.model import SearchResult
+
+from .matches import LOSSLESS_EXTENSIONS, file_extension, format_rank
+from .releases import ReleaseSpec, tokens
+
+AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
+
+
+@dataclass(frozen=True, slots=True)
+class FolderFile:
+    remote_path: str
+    size: int
+    bitrate: int | None = None
+
+    @property
+    def name(self) -> str:
+        return split_remote_path(self.remote_path)[1]
+
+    @property
+    def extension(self) -> str:
+        return file_extension(self.remote_path)
+
+
+@dataclass(frozen=True, slots=True)
+class FolderCandidate:
+    username: str
+    folder: str
+    files: tuple[FolderFile, ...]
+    has_free_slots: bool
+    queue_size: int
+    upload_speed: int
+
+    @property
+    def tracks(self) -> int:
+        return len(self.files)
+
+    @property
+    def total_bytes(self) -> int:
+        return sum(file.size for file in self.files)
+
+    @property
+    def extension(self) -> str:
+        return Counter(file.extension for file in self.files).most_common(1)[0][0]
+
+    @property
+    def bitrate(self) -> int | None:
+        known = [file.bitrate for file in self.files if file.bitrate]
+        return round(sum(known) / len(known)) if known else None
+
+
+def split_remote_path(path: str) -> tuple[str, str]:
+    separator = "\\" if "\\" in path else "/"
+    folder, _, name = path.rpartition(separator)
+    return folder, name
+
+
+def is_audio(path: str) -> bool:
+    return file_extension(path) in AUDIO_EXTENSIONS
+
+
+def to_folder_file(item: FileData) -> FolderFile:
+    return FolderFile(item.filename, item.filesize, item.get_attribute_map().get(AttributeKey.BITRATE))
+
+
+def folders_of(result: SearchResult) -> list[FolderCandidate]:
+    grouped: dict[str, list[FolderFile]] = defaultdict(list)
+
+    for item in result.shared_items:
+        if is_audio(item.filename):
+            grouped[split_remote_path(item.filename)[0]].append(to_folder_file(item))
+
+    return [
+        FolderCandidate(
+            username=result.username,
+            folder=folder,
+            files=tuple(sorted(files, key=lambda file: file.remote_path)),
+            has_free_slots=result.has_free_slots,
+            queue_size=result.queue_size,
+            upload_speed=result.avg_speed,
+        )
+        for folder, files in grouped.items()
+    ]
+
+
+def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return tokens(release.query) <= tokens(candidate.folder)
+
+
+def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate) -> bool:
+    bitrate = candidate.bitrate
+    return all(
+        (
+            not formats or candidate.extension in formats,
+            bitrate is None or bitrate >= min_bitrate,
+        )
+    )
+
+
+def folder_sort_key(formats: tuple[str, ...], candidate: FolderCandidate) -> tuple[bool, int, int, bool, int, int, int]:
+    return (
+        not candidate.has_free_slots,
+        format_rank(formats, candidate.extension),
+        -candidate.tracks,
+        candidate.extension not in LOSSLESS_EXTENSIONS,
+        -(candidate.bitrate or 0),
+        candidate.queue_size,
+        -candidate.upload_speed,
+    )
+
+
+def rank_folders(
+    release: ReleaseSpec,
+    results: Iterable[SearchResult],
+    formats: tuple[str, ...] = (),
+    min_bitrate: int = 0,
+    limit: int = 10,
+) -> list[FolderCandidate]:
+    candidates = (candidate for result in results for candidate in folders_of(result))
+    relevant = (candidate for candidate in candidates if matches_release(release, candidate))
+    accepted = filter(partial(acceptable, formats, min_bitrate), relevant)
+    return sorted(accepted, key=partial(folder_sort_key, formats))[:limit]
