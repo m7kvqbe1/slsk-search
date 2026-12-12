@@ -1,0 +1,31 @@
+[project]
+name = "slsk-search"
+version = "0.1.0"
+description = "Search Soulseek for a list of queries and report ranked results"
+readme = "README.md"
+authors = [
+    { name = "m7kvqbe1", email = "48086589+m7kvqbe1@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "aioslsk>=1.7.2",
+]
+
+[project.scripts]
+slsk-search = "slsk_search:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

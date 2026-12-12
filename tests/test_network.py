@@ -1,0 +1,34 @@
+import asyncio
+
+from aioslsk.search.model import SearchRequest
+from factories import file_data, search_result
+
+from slsk_search.network import search_all
+
+
+class FakeSearches:
+    def __init__(self):
+        self.sent: list[str] = []
+        self.removed: list[int] = []
+
+    async def search(self, query: str) -> SearchRequest:
+        self.sent.append(query)
+        ticket = len(self.sent)
+        return SearchRequest(ticket=ticket, query=query, results=[search_result(f"user{ticket}", [file_data("x.mp3")])])
+
+    def remove_request(self, request: SearchRequest | int) -> None:
+        self.removed.append(request.ticket)
+
+
+def test_search_all_sends_normalised_queries_and_reports_each_one():
+    searches = FakeSearches()
+    completed: dict[str, list[str]] = {}
+
+    def on_complete(query, results):
+        completed[query] = [result.username for result in results]
+
+    asyncio.run(search_all(searches, ["A - One", "B - Two", "C - Three"], 0, 2, on_complete))
+
+    assert searches.sent == ["A One", "B Two", "C Three"]
+    assert sorted(searches.removed) == [1, 2, 3]
+    assert completed == {"A - One": ["user1"], "B - Two": ["user2"], "C - Three": ["user3"]}
