@@ -234,4 +234,5 @@ class Service:
                 group.create_task(self.search_loop(stop))
                 group.create_task(self.download_loop(stop, username, until_done))
         finally:
+            self.store.set_meta("service", {**(self.store.meta("service") or {}), "heartbeat_at": None})
             self.log(None, "service", "stopped")

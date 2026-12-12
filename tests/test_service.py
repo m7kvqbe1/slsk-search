@@ -10,6 +10,7 @@ from slsk_search.folders import FolderFile
 from slsk_search.network import TransferStatus
 from slsk_search.releases import parse_release
 from slsk_search.service import Service
+from slsk_search.status import build_status
 from slsk_search.store import Store
 
 QUERY = "Burial Kindred EP"
@@ -195,7 +196,8 @@ def test_run_until_done_downloads_everything_then_stops(store, config, monkeypat
     monkeypatch.setattr(service_module, "IDLE_SEARCH_POLL", 0)
     store.add([parse_release("Burial - Kindred EP"), parse_release("Nobody - Nothing")], now=0)
     gateway = FakeGateway(results={QUERY: [kindred("alice")]}, auto_complete=True)
-    service = make_service(store, config, gateway)
+    clock = Clock()
+    service = make_service(store, config, gateway, clock)
 
     run(asyncio.wait_for(service.run(asyncio.Event(), "me", until_done=True), timeout=5))
 
@@ -204,3 +206,4 @@ def test_run_until_done_downloads_everything_then_stops(store, config, monkeypat
         "Nobody - Nothing": "pending",
     }
     assert store.meta("service")["username"] == "me"
+    assert build_status(store, now=clock.now)["service"]["running"] is False
