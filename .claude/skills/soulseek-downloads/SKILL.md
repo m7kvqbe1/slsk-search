@@ -57,7 +57,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 1. `slsk status --json`.
 2. **Service down** (`service.running` false or `heartbeat_at` over 2 minutes old): `slsk service status --json`, read the last 50 lines of `service.log`, then `slsk service restart`. A login failure needs the user: say so and stop.
 3. **Given up**: for each, try a cleaner wording with `slsk search` on a one-line file. If a variant finds folders, `slsk skip` the old id and `slsk add` the new line. If nothing turns up, leave it and list it in your report.
-4. **Waiting**: leave alone. The backoff is deliberate; hammering searches gets accounts throttled.
+4. **Waiting**: leave alone. The backoff is deliberate; hammering searches gets accounts throttled. To see why a release keeps coming up empty, query the `rejected_folders` table in `state.db` for its `release_id`: each row is a folder a search returned and the reason it was turned down.
 5. **Refusals and messages**: `refusals` in the status sums up why peers refused us over the last 7 days, and `message` events are private messages from other users. If refusals mentioning sharing, leeching or bans keep growing, or users message about it, tell the user. Never add folders to `shared_dirs` yourself; only the user can decide what is safe to redistribute.
 6. **Stuck downloads** are handled by the service. Only step in if the same release has been `downloading` with `idle_minutes` over 180 and the service is running; then check the log for that release.
 7. Report (below).
