@@ -6,6 +6,7 @@ from .store import Download, Release, Store
 HEARTBEAT_GRACE = 60
 RECENT_LIMIT = 20
 EVENT_LIMIT = 40
+REFUSAL_WINDOW = 7 * 86_400
 
 
 def iso(timestamp: float | None) -> str | None:
@@ -83,11 +84,23 @@ def build_status(store: Store, now: float) -> dict[str, object]:
             for release in done[:RECENT_LIMIT]
         ],
         "problems": [problem_entry(release) for release in problems],
+        "refusals": store.refusals(now - REFUSAL_WINDOW),
         "events": [
             {"at": iso(event.at), "release_id": event.release_id, "kind": event.kind, "message": event.message}
             for event in store.events(EVENT_LIMIT)
         ],
     }
+
+
+def format_refusals(refusals: list[dict[str, object]]) -> list[str]:
+    if not refusals:
+        return []
+
+    summary = ", ".join(
+        f"{item['reason']} ×{item['count']} ({item['users']} {'user' if item['users'] == 1 else 'users'})"
+        for item in refusals
+    )
+    return [f"Refused in the last 7 days: {summary}"]
 
 
 def format_status(status: dict[str, object]) -> str:
@@ -102,6 +115,7 @@ def format_status(status: dict[str, object]) -> str:
             f"{totals['given_up']} given up, {totals['skipped']} skipped"
         ),
         f"Downloaded: {human_bytes(totals['downloaded_bytes'])}",
+        *format_refusals(status["refusals"]),
         *(
             f"  ↓ [{item['id']}] {item['release']} from {item['username']}: {item['files_done']}/{item['files_total']} "
             f"files, {human_bytes(item['received'])}/{human_bytes(item['size'])} ({item['state']})"

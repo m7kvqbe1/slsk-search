@@ -168,6 +168,7 @@ def test_failed_source_is_cleaned_up_and_next_source_started(store, config):
     assert release.status == "downloading"
     assert store.candidate(release.candidate_id).username == "bob"
     assert "alice File not shared., trying next source" in [event.message.split(": ", 1)[1] for event in store.events()]
+    assert store.refusals(since=0) == [{"reason": "File not shared.", "count": 1, "users": 1}]
 
 
 def test_stalled_source_fails_after_timeout_but_progress_resets_the_clock(store, config):
@@ -189,6 +190,7 @@ def test_stalled_source_fails_after_timeout_but_progress_resets_the_clock(store,
     [release] = store.releases()
     assert release.status == "pending"
     assert release.last_error == "stalled for 2 min"
+    assert store.refusals(since=0) == []
 
 
 def test_lost_transfers_are_requeued_but_finished_files_are_not(store, config):

@@ -191,7 +191,9 @@ class Service:
             return
 
         if failures:
-            await self.fail(download, failures[0].reason or failures[0].state)
+            reason = failures[0].reason or failures[0].state
+            self.store.record_refusal(download.candidate.username, reason, now)
+            await self.fail(download, reason)
             return
 
         if not progressed and idle_for > self.config.stall_timeout:

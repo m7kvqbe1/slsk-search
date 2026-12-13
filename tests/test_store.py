@@ -148,3 +148,16 @@ def test_events_and_meta_round_trip(store):
     assert [event.kind for event in store.events()] == ["searched", "started"]
     assert store.meta("heartbeat") == {"pid": 1}
     assert store.meta("missing") is None
+
+
+def test_refusals_are_grouped_by_reason_within_the_window(store):
+    store.record_refusal("alice", "Banned", now=10)
+    store.record_refusal("bob", "Banned", now=20)
+    store.record_refusal("bob", "Banned", now=30)
+    store.record_refusal("carol", "Too many files", now=40)
+    store.record_refusal("dave", "Banned", now=1)
+
+    assert store.refusals(since=5) == [
+        {"reason": "Banned", "count": 3, "users": 2},
+        {"reason": "Too many files", "count": 1, "users": 1},
+    ]

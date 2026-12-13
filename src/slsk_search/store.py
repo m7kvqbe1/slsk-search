@@ -59,6 +59,12 @@ CREATE TABLE IF NOT EXISTS events (
     kind TEXT NOT NULL,
     message TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS refusals (
+    id INTEGER PRIMARY KEY,
+    at REAL NOT NULL,
+    username TEXT NOT NULL,
+    reason TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -202,6 +208,17 @@ class Store:
             "SELECT at, release_id, kind, message FROM events ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
         return [Event(*row) for row in rows]
+
+    def record_refusal(self, username: str, reason: str, now: float) -> None:
+        self.connection.execute("INSERT INTO refusals (at, username, reason) VALUES (?, ?, ?)", (now, username, reason))
+
+    def refusals(self, since: float) -> list[dict[str, object]]:
+        rows = self.connection.execute(
+            "SELECT reason, COUNT(*) AS count, COUNT(DISTINCT username) AS users FROM refusals "
+            "WHERE at >= ? GROUP BY reason ORDER BY count DESC, reason",
+            (since,),
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def set_meta(self, key: str, value: object) -> None:
         self.connection.execute(

@@ -43,6 +43,18 @@ def test_build_status_reports_service_totals_and_problems(tmp_path):
     assert format_status(status).splitlines()[0] == "Service: running as me (pid 42), 2.0 KB/s"
 
 
+def test_status_summarises_refusals_from_the_last_week(tmp_path):
+    store = Store(tmp_path / "state.db")
+    store.record_refusal("alice", "Banned", now=0)
+    store.record_refusal("bob", "Banned", now=8 * 86_400)
+    store.record_refusal("carol", "Banned", now=8 * 86_400)
+
+    status = build_status(store, now=9 * 86_400)
+
+    assert status["refusals"] == [{"reason": "Banned", "count": 2, "users": 2}]
+    assert "Refused in the last 7 days: Banned ×2 (2 users)" in format_status(status).splitlines()
+
+
 def test_service_counts_as_stopped_when_heartbeat_is_stale(tmp_path):
     store = Store(tmp_path / "state.db")
     store.set_meta("service", {"heartbeat_at": 0, "download_speed": 2048})
