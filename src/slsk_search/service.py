@@ -8,7 +8,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import Config
-from .folders import FolderCandidate, FolderFile, matches_release, rank_folders, release_files, single_format
+from .folders import (
+    FolderCandidate,
+    FolderFile,
+    matches_release,
+    rank_folders,
+    rejected_folders,
+    release_files,
+    single_format,
+)
 from .network import Gateway, TransferStatus
 from .releases import UNSAFE_PATH_CHARACTERS, tokens
 from .store import Download, Release, RetryPolicy, Store, StoredCandidate, StoredFile
@@ -71,6 +79,11 @@ class Service:
             release.spec, results, self.config.formats, self.config.min_bitrate, self.config.max_candidates
         )
         status = self.store.record_search(release.id, candidates, self.policy, self.clock())
+
+        if not candidates:
+            rejected = rejected_folders(release.spec, results, self.config.formats, self.config.min_bitrate)
+            self.store.record_rejections(release.id, rejected, self.clock())
+
         users = len({candidate.username for candidate in candidates})
         summary = (
             f"{len(candidates)} folders from {users} users"

@@ -237,22 +237,22 @@ def is_numbered_sequel(raw: str, following: str | None, title: list[str]) -> boo
     )
 
 
-def is_derivative(raw: str, name: list[str], title: list[str]) -> bool:
+def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
     start = run_start(name, title)
     following = name[start + len(title)] if start is not None and start + len(title) < len(name) else None
     preceding = name[start - 1] if start else None
-    sequel = (
-        preceding == "more"
+    reasons = {
+        "sequel": preceding == "more"
         or (following in SEQUEL_NUMERALS and following not in title)
-        or is_numbered_sequel(raw, following, title)
-    )
-    alias = preceding == "aka"
-    collected = "collection" not in title and has_run(name, [*title, "collection"])
-    compiled = any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES)
-    marked = any(
-        set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
-    )
-    return sequel or alias or collected or compiled or marked
+        or is_numbered_sequel(raw, following, title),
+        "alias": preceding == "aka",
+        "compilation": ("collection" not in title and has_run(name, [*title, "collection"]))
+        or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES),
+        "remix, live or bundle": any(
+            set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
+        ),
+    }
+    return next((reason for reason, found in reasons.items() if found), None)
 
 
 def names_a_sequel(file: FolderFile, title: list[str]) -> bool:
@@ -296,7 +296,7 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
     return release_parent(candidate.folder) == artist if is_weak(artist) else set(artist) <= tokens(candidate.folder)
 
 
-def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     artist = words(release.artist)
     title = core(words(main_part(release.title)))
     raw = main_part(own_name(candidate.folder))
@@ -304,31 +304,53 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     together = starts_with_artist_then_title(name, artist, title)
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
 
-    if not series_numbers(name) <= series_numbers(title) or is_derivative(raw, name, title):
-        return False
+    if not series_numbers(name) <= series_numbers(title):
+        return "different volume or part"
+
+    derived = derivative(raw, name, title)
+
+    if derived:
+        return derived
 
     if is_weak(title):
-        return together or (alone and artist_present(artist, candidate))
+        matched = together or (alone and artist_present(artist, candidate))
+        return None if matched else "short title not next to the artist"
 
     if title != artist and title[: len(artist)] == artist:
-        return has_run(name, artist + title) or (titled_segment(raw, title) and artist_present(artist, candidate))
+        matched = has_run(name, artist + title) or (titled_segment(raw, title) and artist_present(artist, candidate))
+        return None if matched else "title starting with the artist's name not on its own"
 
     if title == artist:
-        return has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
+        matched = has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
+        return None if matched else "self-titled release not named in full"
+
+    if together:
+        return None
 
     placed = len(title) > 1 or opens_segment(raw, title, artist)
-    found = alone or (has_run(name, title) and placed)
-    return together or (found and artist_present(artist, candidate))
+    reasons = {
+        "title not in the folder name": not alone and not has_run(name, title),
+        "one-word title not opening a part": not alone and not placed,
+        "artist not in the path": not artist_present(artist, candidate),
+    }
+    return next((reason for reason, failed in reasons.items() if failed), None)
 
 
-def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate) -> bool:
-    bitrate = candidate.bitrate
-    return all(
-        (
-            not formats or candidate.extension in formats,
-            bitrate is None or bitrate >= min_bitrate,
-        )
-    )
+def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return mismatch(release, candidate) is None
+
+
+def rejection(
+    release: ReleaseSpec, formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate
+) -> str | None:
+    if not candidate.files:
+        return "only files from a sequel"
+
+    reasons = {
+        "format not wanted": bool(formats) and candidate.extension not in formats,
+        "below the minimum bitrate": candidate.bitrate is not None and candidate.bitrate < min_bitrate,
+    }
+    return mismatch(release, candidate) or next((reason for reason, failed in reasons.items() if failed), None)
 
 
 def is_high_quality(candidate: FolderCandidate) -> bool:
@@ -351,6 +373,17 @@ def folder_sort_key(
     )
 
 
+def assessed(
+    release: ReleaseSpec, results: Iterable[SearchResult], formats: tuple[str, ...], min_bitrate: int
+) -> list[tuple[FolderCandidate, str | None]]:
+    candidates = (
+        replace(candidate, files=tuple(release_files(release, single_format(candidate.files, formats))))
+        for result in results
+        for candidate in folders_of(result)
+    )
+    return [(candidate, rejection(release, formats, min_bitrate, candidate)) for candidate in candidates]
+
+
 def rank_folders(
     release: ReleaseSpec,
     results: Iterable[SearchResult],
@@ -358,12 +391,27 @@ def rank_folders(
     min_bitrate: int = 0,
     limit: int = 10,
 ) -> list[FolderCandidate]:
-    candidates = (
-        replace(candidate, files=tuple(release_files(release, single_format(candidate.files, formats))))
-        for result in results
-        for candidate in folders_of(result)
-    )
-    relevant = (candidate for candidate in candidates if candidate.files and matches_release(release, candidate))
-    accepted = list(filter(partial(acceptable, formats, min_bitrate), relevant))
+    accepted = [candidate for candidate, reason in assessed(release, results, formats, min_bitrate) if reason is None]
     typical_tracks = median(candidate.tracks for candidate in accepted) if accepted else 0
     return sorted(accepted, key=partial(folder_sort_key, formats, typical_tracks))[:limit]
+
+
+def rejected_folders(
+    release: ReleaseSpec,
+    results: Iterable[SearchResult],
+    formats: tuple[str, ...] = (),
+    min_bitrate: int = 0,
+    limit: int = 50,
+) -> list[tuple[FolderCandidate, str]]:
+    wanted = set(words(release.artist) + words(release.title))
+    rejected = [
+        (candidate, reason)
+        for candidate, reason in assessed(release, results, formats, min_bitrate)
+        if reason is not None
+    ]
+
+    def closeness(item: tuple[FolderCandidate, str]) -> tuple[int, str, str]:
+        candidate = item[0]
+        return (-len(wanted & set(words(candidate.folder))), candidate.username, candidate.folder)
+
+    return sorted(rejected, key=closeness)[:limit]

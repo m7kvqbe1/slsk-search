@@ -397,3 +397,19 @@ def test_start_leaves_out_files_from_a_sequel_in_the_same_folder(store, config):
     run(service.start_downloads())
 
     assert [remote.rsplit("\\", 1)[1] for _, remote, _ in gateway.queued] == ["01 Kindred.flac"]
+
+
+def remixes(username):
+    return search_result(username, [file_data(f"@@{username}\\Burial - Kindred EP Remixes\\01.flac")])
+
+
+def test_search_without_a_usable_folder_records_why_each_was_rejected(store, config):
+    prepared(store, config, FakeGateway(results={QUERY: [remixes("bob")]}))
+
+    assert [(row["username"], row["reason"]) for row in store.rejections(1)] == [("bob", "remix, live or bundle")]
+
+
+def test_search_with_a_usable_folder_records_no_rejections(store, config):
+    prepared(store, config, FakeGateway(results={QUERY: [kindred("alice"), remixes("bob")]}))
+
+    assert store.rejections(1) == []

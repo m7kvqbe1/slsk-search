@@ -63,6 +63,18 @@ CREATE TABLE IF NOT EXISTS events (
     kind TEXT NOT NULL,
     message TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rejected_folders (
+    id INTEGER PRIMARY KEY,
+    release_id INTEGER NOT NULL REFERENCES releases(id),
+    username TEXT NOT NULL,
+    folder TEXT NOT NULL,
+    tracks INTEGER NOT NULL,
+    extension TEXT,
+    bitrate INTEGER,
+    reason TEXT NOT NULL,
+    seen_at REAL NOT NULL,
+    UNIQUE (release_id, username, folder)
+);
 CREATE TABLE IF NOT EXISTS refusals (
     id INTEGER PRIMARY KEY,
     at REAL NOT NULL,
@@ -229,6 +241,36 @@ class Store:
 
     def record_refusal(self, username: str, reason: str, now: float) -> None:
         self.connection.execute("INSERT INTO refusals (at, username, reason) VALUES (?, ?, ?)", (now, username, reason))
+
+    def record_rejections(self, release_id: int, rejections: list[tuple[FolderCandidate, str]], now: float) -> None:
+        with self.transaction() as connection:
+            connection.executemany(
+                "INSERT INTO rejected_folders (release_id, username, folder, tracks, extension, bitrate, reason, "
+                "seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (release_id, username, folder) DO UPDATE SET "
+                "tracks = excluded.tracks, extension = excluded.extension, bitrate = excluded.bitrate, "
+                "reason = excluded.reason, seen_at = excluded.seen_at",
+                [
+                    (
+                        release_id,
+                        candidate.username,
+                        candidate.folder,
+                        candidate.tracks,
+                        candidate.extension if candidate.files else None,
+                        candidate.bitrate,
+                        reason,
+                        now,
+                    )
+                    for candidate, reason in rejections
+                ],
+            )
+
+    def rejections(self, release_id: int) -> list[dict[str, object]]:
+        rows = self.connection.execute(
+            "SELECT username, folder, tracks, extension, bitrate, reason, seen_at FROM rejected_folders "
+            "WHERE release_id = ? ORDER BY username, folder",
+            (release_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def refusals(self, since: float) -> list[dict[str, object]]:
         rows = self.connection.execute(

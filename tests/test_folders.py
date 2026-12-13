@@ -1,7 +1,15 @@
 import pytest
 from factories import file_data, search_result
 
-from slsk_search.folders import FolderFile, rank_folders, single_format, split_remote_path
+from slsk_search.folders import (
+    FolderCandidate,
+    FolderFile,
+    mismatch,
+    rank_folders,
+    rejected_folders,
+    single_format,
+    split_remote_path,
+)
 from slsk_search.releases import parse_release
 
 RELEASE = parse_release("Burial - Kindred EP")
@@ -430,3 +438,43 @@ def test_a_folder_holding_only_a_sequel_is_not_offered():
     names = ("Florian Kupfer - Lifetrax II - 01 Postsynaptic.flac", "Florian Kupfer - Lifetrax II - 02 Exo.flac")
     results = [search_result("alice", [file_data(f"@@x\\Florian Kupfer\\Lifetrax\\{name}") for name in names])]
     assert rank_folders(parse_release("Florian Kupfer - Lifetrax"), results) == []
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        ("Burial - Kindred EP", "@@x\\Burial - Kindred EP", None),
+        ("Burial - Kindred EP", "@@x\\Burial\\Untrue", "title not in the folder name"),
+        ("Burial - Kindred EP", "@@x\\Other\\Kindred EP", "artist not in the path"),
+        ("Burial - Kindred EP", "@@x\\Burial - Kindred EP Remixes", "remix, live or bundle"),
+        ("Florian Kupfer - Lifetrax", "@@x\\Florian Kupfer - Lifetrax II", "sequel"),
+        ("Patrice Rushen - Haven't You Heard", "@@x\\Patrice Rushen - Haven't You Heard - The Best Of", "compilation"),
+        ("Burial - Pepper Exchange EP", "@@x\\Burial - Pepper Exchange Vol.2", "different volume or part"),
+        (".g - #4", "@@x\\.g\\Stuff\\#4 other", "short title not next to the artist"),
+        ("Andrés - Andrés", "@@x\\media\\Andrés", "self-titled release not named in full"),
+        (
+            "Objekt - Objekt #4",
+            "@@x\\new 4\\Objekt 4 - Facility 77 2004 (320 kbps)",
+            "title starting with the artist's name not on its own",
+        ),
+        ("Frank and Tony - Girl", "@@x\\Frank and Tony - You Go Girl", "one-word title not opening a part"),
+    ],
+)
+def test_explains_why_a_folder_does_not_match(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+def test_rejected_folders_say_why_closest_first():
+    results = [
+        search_result("far", [file_data("@@far\\Other\\Untrue\\01.flac")]),
+        search_result("near", [file_data("@@near\\Burial - Kindred EP Remixes\\01.flac")]),
+        search_result("low", [file_data("@@low\\Burial - Kindred EP\\01.mp3", bitrate=128)]),
+        search_result("good", [file_data("@@good\\Burial - Kindred EP\\01.flac")]),
+    ]
+
+    assert [(found.username, reason) for found, reason in rejected_folders(RELEASE, results, min_bitrate=256)] == [
+        ("low", "below the minimum bitrate"),
+        ("near", "remix, live or bundle"),
+        ("far", "title not in the folder name"),
+    ]
+    assert len(rejected_folders(RELEASE, results, min_bitrate=256, limit=1)) == 1

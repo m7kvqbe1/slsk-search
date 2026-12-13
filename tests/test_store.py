@@ -191,3 +191,32 @@ def test_opening_an_older_database_adds_the_metadata_columns(tmp_path):
     [release] = Store(path).releases()
 
     assert (release.line, release.year, release.label, release.catno) == ("A - B", None, None, None)
+
+
+def test_rejected_folders_are_kept_per_release_and_updated_by_later_searches(store):
+    add_one(store)
+    store.record_rejections(1, [(candidate("alice"), "sequel")], now=10)
+    store.record_rejections(
+        1, [(candidate("alice"), "below the minimum bitrate"), (candidate("bob"), "sequel")], now=20
+    )
+
+    assert store.rejections(1) == [
+        {
+            "username": "alice",
+            "folder": "@@x\\Burial - Kindred EP",
+            "tracks": 2,
+            "extension": "flac",
+            "bitrate": None,
+            "reason": "below the minimum bitrate",
+            "seen_at": 20,
+        },
+        {
+            "username": "bob",
+            "folder": "@@x\\Burial - Kindred EP",
+            "tracks": 2,
+            "extension": "flac",
+            "bitrate": None,
+            "reason": "sequel",
+            "seen_at": 20,
+        },
+    ]
