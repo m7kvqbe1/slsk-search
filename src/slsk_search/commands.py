@@ -24,6 +24,7 @@ from .report import QueryReport, summary_line, write_csv, write_json
 from .service import Service
 from .status import build_status, format_status
 from .store import Store
+from .tui import Watch
 
 
 def emit(args: Namespace, payload: object, text: str) -> None:
@@ -108,6 +109,12 @@ def list_command(args: Namespace, config: Config) -> int:
         for item in payload
     )
     emit(args, payload, text or "No releases")
+    return 0
+
+
+def watch_command(args: Namespace, config: Config) -> int:
+    config.home.mkdir(parents=True, exist_ok=True)
+    Watch(config.database_path, args.interval).run()
     return 0
 
 
@@ -259,6 +266,7 @@ COMMANDS = {
     "add": add_command,
     "list": list_command,
     "status": status_command,
+    "watch": watch_command,
     "retry": retry_command,
     "skip": skip_command,
     "run": run_command,

@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aioslsk>=1.7.2",
     "keyring>=25.7.0",
+    "textual>=8.2.8",
 ]
 
 [project.scripts]

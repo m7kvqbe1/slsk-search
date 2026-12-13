@@ -65,6 +65,9 @@ def build_parser() -> argparse.ArgumentParser:
     service.add_argument("--keep-awake", action="store_true", help="stop the Mac sleeping on mains power while running")
     add_json_flag(service)
 
+    watch = commands.add_parser("watch", help="live dashboard in the terminal (q quits)")
+    watch.add_argument("--interval", type=float, default=2.0, help="seconds between refreshes (default: 2)")
+
     dashboard = commands.add_parser("dashboard-data", help="write the dashboard snapshot JSON")
     dashboard.add_argument("-o", "--output", type=Path, required=True, help="where to write the snapshot")
 
