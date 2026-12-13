@@ -467,6 +467,12 @@ def test_a_folder_holding_only_a_sequel_is_not_offered():
             "compilation",
         ),
         ("Foo - The Story Of Foo", "@@x\\Foo - The Story Of Foo", None),
+        (
+            "The Mothers - Freak Out!",
+            "@@x\\frank zappa and the mothers of invention - freak out! [60th anniversary] 5cd\\cd5",
+            "later disc of a set",
+        ),
+        ("The Mothers - Freak Out!", "@@x\\The Mothers - Freak Out!\\CD1", None),
     ],
 )
 def test_explains_why_a_folder_does_not_match(line, folder, reason):

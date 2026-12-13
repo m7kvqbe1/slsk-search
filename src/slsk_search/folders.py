@@ -174,6 +174,11 @@ def own_name(folder: str) -> str:
     return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
 
 
+def is_later_disc(folder: str) -> bool:
+    leaf = split_remote_path(folder)[1].strip()
+    return bool(DISC_FOLDER.match(leaf)) and int(re.sub(r"\D", "", leaf)) > 1
+
+
 def main_part(text: str) -> str:
     leading = LEADING_TAGS.match(text).group()
     rest = TAG.sub(" ", text[len(leading) :])
@@ -305,6 +310,9 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     name = core(words(raw))
     together = starts_with_artist_then_title(name, artist, title)
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
+
+    if is_later_disc(candidate.folder):
+        return "later disc of a set"
 
     if not series_numbers(name) <= series_numbers(title):
         return "different volume or part"
