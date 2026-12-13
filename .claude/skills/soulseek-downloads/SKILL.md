@@ -39,7 +39,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 
 `pending` → searched → `found` (candidate folders stored) → `downloading` → `done`.
 
-- A failed or stalled source (`stall_timeout`, default 1 h with no bytes) is dropped and the next candidate starts.
+- A failed source, one that hasn't started sending within `start_timeout` (default 20 min), or one that stalls once started (`stall_timeout`, default 1 h) is dropped and the next candidate starts. Up to `max_active_releases` (20) are in flight at once, most of them waiting in users' upload queues, so `downloading` with 0 bytes is normal.
 - When no candidates are left, or none matched, the release goes back to `pending` with a backoff (1 h, 4 h, 12 h, then daily). In `status` these show as `problems` with `status: waiting`.
 - After `max_attempts` searches (default 8) it becomes `given_up`.
 - A folder only matches when the title appears unbroken in the folder's own name and the artist in its path (short titles like `#4` and one-letter artists like `.g` must sit right next to each other; see the README). Stray words in the title, like "(Remastered)" or label names, are the usual reason a release is never found. `EP` and `LP` don't matter.

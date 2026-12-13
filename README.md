@@ -60,10 +60,10 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
   - a volume or part number in the folder name (`Vol.2`, `Pt 1`, `Part II`) must also be in the title, so `Pepper Exchange EP` doesn't take `Pepper Exchange Vol.2`
 - **Whole folders:** only audio files are fetched, in a single format per folder. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
 - **Ranking:** users with a free upload slot come first, then your `formats` order, then more tracks, then lossless before lossy, then higher bitrate, then shorter queue, then faster speed.
-- **Downloads:** up to `max_active_releases` (5) download at once, never two from the same user.
-- **Failures:** a source that fails, or sends nothing for `stall_timeout` (1 hour), is dropped along with its partial files, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
+- **Downloads:** up to `max_active_releases` (20) releases are in flight at once, never two from the same user. Most of them sit in a user's upload queue; they download whenever that user frees a slot, as with any Soulseek client.
+- **Failures:** a source that fails, doesn't send its first bytes within `start_timeout` (20 minutes), or stops sending for `stall_timeout` (1 hour), is dropped along with its partial files, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
 - **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way. A list of 1,000 releases takes about 14 hours to search once.
-- **Restarts:** unfinished files resume from where they stopped.
+- **Restarts:** unfinished files resume from where they stopped. Time the service was down doesn't count towards `start_timeout` or `stall_timeout`.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
 - **Refusals:** every refusal from a peer is recorded with its reason, and `slsk status` sums up the last 7 days. Private messages from other users go into the activity log, since clients that block people who share nothing often say so by message.
 
