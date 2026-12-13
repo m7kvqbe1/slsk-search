@@ -478,3 +478,19 @@ def test_rejected_folders_say_why_closest_first():
         ("far", "title not in the folder name"),
     ]
     assert len(rejected_folders(RELEASE, results, min_bitrate=256, limit=1)) == 1
+
+
+def test_empty_files_are_skipped_and_a_folder_of_them_is_not_offered():
+    results = [
+        search_result("empty", [file_data("@@e\\Burial - Kindred EP\\01 Kindred.mp3", size=0)]),
+        search_result(
+            "mixed",
+            [
+                file_data("@@m\\Burial - Kindred EP\\01 Kindred.mp3"),
+                file_data("@@m\\Burial - Kindred EP\\02 Loner.mp3", size=0),
+            ],
+        ),
+    ]
+
+    [found] = rank_folders(RELEASE, results)
+    assert (found.username, [file.name for file in found.files]) == ("mixed", ["01 Kindred.mp3"])

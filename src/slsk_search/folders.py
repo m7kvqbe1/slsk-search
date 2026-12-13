@@ -101,7 +101,7 @@ def is_audio(path: str) -> bool:
 
 
 def single_format(files: Iterable[FolderFile], formats: tuple[str, ...] = ()) -> list[FolderFile]:
-    audio = [file for file in files if is_audio(file.remote_path)]
+    audio = [file for file in files if is_audio(file.remote_path) and file.size > 0]
     counts = Counter(file.extension for file in audio)
 
     if not counts:
@@ -344,7 +344,7 @@ def rejection(
     release: ReleaseSpec, formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate
 ) -> str | None:
     if not candidate.files:
-        return "only files from a sequel"
+        return "no usable audio files"
 
     reasons = {
         "format not wanted": bool(formats) and candidate.extension not in formats,
