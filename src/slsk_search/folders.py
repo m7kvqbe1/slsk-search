@@ -21,6 +21,7 @@ SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs"})
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
+SEQUEL_DIGIT = re.compile(r"[2-9]")
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -180,16 +181,30 @@ def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
     return any(opened(found[len(artist) :]) if found[: len(artist)] == artist else opened(found) for found in segments)
 
 
-def is_derivative(name: list[str], title: list[str]) -> bool:
+def is_numbered_sequel(raw: str, following: str | None, title: list[str]) -> bool:
+    return (
+        following is not None
+        and bool(SEQUEL_DIGIT.fullmatch(following))
+        and following not in title
+        and re.search(rf"\s{following}(?!\w)", raw) is not None
+    )
+
+
+def is_derivative(raw: str, name: list[str], title: list[str]) -> bool:
     start = run_start(name, title)
     following = name[start + len(title)] if start is not None and start + len(title) < len(name) else None
     preceding = name[start - 1] if start else None
-    sequel = preceding == "more" or (following in SEQUEL_NUMERALS and following not in title)
+    sequel = (
+        preceding == "more"
+        or (following in SEQUEL_NUMERALS and following not in title)
+        or is_numbered_sequel(raw, following, title)
+    )
     alias = preceding == "aka"
+    collected = "collection" not in title and has_run(name, [*title, "collection"])
     marked = any(
         set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
     )
-    return sequel or alias or marked
+    return sequel or alias or collected or marked
 
 
 def core(found: list[str]) -> list[str]:
@@ -218,11 +233,12 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     artist = words(release.artist)
     title = core(words(main_part(release.title)))
-    name = core(words(main_part(own_name(candidate.folder))))
+    raw = main_part(own_name(candidate.folder))
+    name = core(words(raw))
     together = starts_with_artist_then_title(name, artist, title)
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
 
-    if not series_numbers(name) <= series_numbers(title) or is_derivative(name, title):
+    if not series_numbers(name) <= series_numbers(title) or is_derivative(raw, name, title):
         return False
 
     if is_weak(title):
@@ -231,7 +247,7 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     if title == artist:
         return has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
 
-    placed = len(title) > 1 or opens_segment(main_part(own_name(candidate.folder)), title, artist)
+    placed = len(title) > 1 or opens_segment(raw, title, artist)
     found = alone or (has_run(name, title) and placed)
     return together or (found and artist_present(artist, candidate))
 

@@ -198,6 +198,18 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
             False,
         ),
         ("Mark Farina - Mushroom Jazz", "@@x\\Mark Farina\\Mark Farina - Mushroom Jazz (1997)", True),
+        ("Mark Farina - Mushroom Jazz", "@@x\\Mark Farina\\Mushroom Jazz 7", False),
+        ("Mark Farina - Mushroom Jazz", "@@x\\Mark Farina\\2010 - Mushroom Jazz 7 [flac]", False),
+        (
+            "Mike Huckaby - My Life With The Wave",
+            "@@x\\Mike Huckaby\\[SYNTH005] Mike Huckaby - My Life With The Wave 2",
+            False,
+        ),
+        ("Mike Huckaby - My Life With The Wave", "@@x\\Mike Huckaby\\My Life With The Wave (2007)", True),
+        ("Kerrier District - Kerrier District", "@@x\\Kerrier District\\Kerrier District 4", False),
+        ("Kerrier District - Kerrier District", "@@x\\Kerrier District\\Kerrier District 1", True),
+        (".g - Chicken Coma", "@@x\\(.G)\\Chicken Coma_2", True),
+        ("Moodymann - Moodymann", "@@x\\Moodymann - Moodymann Collection (2006) [FLAC]", False),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
