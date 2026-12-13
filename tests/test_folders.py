@@ -458,6 +458,9 @@ def test_a_folder_holding_only_a_sequel_is_not_offered():
             "title starting with the artist's name not on its own",
         ),
         ("Frank and Tony - Girl", "@@x\\Frank and Tony - You Go Girl", "one-word title not opening a part"),
+        ("Dinky - Acid In My Fridge", "@@x\\[CORDIG016] Dinky - Acid In My Fridge Parts (2010)", "parts or stems"),
+        ("Dinky - Acid In My Fridge", "@@x\\Dinky - Acid In My Fridge (2005)", None),
+        ("Foo - Body Parts", "@@x\\Foo - Body Parts", None),
     ],
 )
 def test_explains_why_a_folder_does_not_match(line, folder, reason):

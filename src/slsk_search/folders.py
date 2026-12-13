@@ -21,6 +21,7 @@ SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs"})
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
+PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"])
 TAG_WORDS = frozenset(
@@ -248,6 +249,7 @@ def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
         "alias": preceding == "aka",
         "compilation": ("collection" not in title and has_run(name, [*title, "collection"]))
         or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES),
+        "parts or stems": bool(set(name) & PARTS_WORDS) and not set(title) & PARTS_WORDS,
         "remix, live or bundle": any(
             set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
         ),
