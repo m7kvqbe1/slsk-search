@@ -48,6 +48,8 @@ Logs go to `~/.slsk-search/logs/`.
 - **Failures:** a source that fails, or sends nothing for `stall_timeout` (1 hour), is dropped along with its partial files, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
 - **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way.
 - **Restarts:** unfinished files resume from where they stopped.
+- **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
+- **Refusals:** every refusal from a peer is recorded with its reason, and `slsk status` sums up the last 7 days. Private messages from other users go into the activity log, since clients that block people who share nothing often say so by message.
 
 ## Agents and the dashboard
 

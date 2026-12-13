@@ -57,9 +57,10 @@ Every command takes `--json` except `run`, `login` and `dashboard-data`. Use JSO
 2. **Service down** (`service.running` false or `heartbeat_at` over 2 minutes old): `slsk service status --json`, read the last 50 lines of `service.log`, then `slsk service restart`. A login failure needs the user: say so and stop.
 3. **Given up**: for each, try a cleaner wording with `slsk search` on a one-line file. If a variant finds folders, `slsk skip` the old id and `slsk add` the new line. If nothing turns up, leave it and list it in your report.
 4. **Waiting**: leave alone. The backoff is deliberate; hammering searches gets accounts throttled.
-5. **Stuck downloads** are handled by the service. Only step in if the same release has been `downloading` with `idle_minutes` over 180 and the service is running; then check the log for that release.
-6. Refresh the dashboard (below).
-7. Report (below).
+5. **Refusals and messages**: `refusals` in the status sums up why peers refused us over the last 7 days, and `message` events are private messages from other users. If refusals mentioning sharing, leeching or bans keep growing, or users message about it, tell the user. Never add folders to `shared_dirs` yourself; only the user can decide what is safe to redistribute.
+6. **Stuck downloads** are handled by the service. Only step in if the same release has been `downloading` with `idle_minutes` over 180 and the service is running; then check the log for that release.
+7. Refresh the dashboard (below).
+8. Report (below).
 
 Don't raise `max_active_releases`, shorten `search_interval` or add shared folders without asking.
 
@@ -77,4 +78,4 @@ The page source is `dashboard/index.html` in this repo. Change it there and writ
 
 ## Reporting to the user
 
-Keep it to a few lines: done/total, downloading now, newly finished since the last report, anything that needs them (given-up releases you couldn't fix, a service that won't start, a login failure), and the dashboard link. Send a push notification only when something needs them, or when the whole list is finished.
+Keep it to a few lines: done/total, downloading now, newly finished since the last report, anything that needs them (given-up releases you couldn't fix, a service that won't start, a login failure, a rise in refusals or messages about sharing), and the dashboard link. Send a push notification only when something needs them, or when the whole list is finished.
