@@ -43,8 +43,9 @@ ROMAN_NUMERALS = {
 }
 HIGH_BITRATE = 300
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
-TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{1,2}")
+TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{0,2}")
 COPY_MARKER = re.compile(r"\d|copy")
+JOINING_WORDS = frozenset({"and"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,12 +120,16 @@ def single_format(files: Iterable[FolderFile], formats: tuple[str, ...] = ()) ->
 
 def track_key(file: FolderFile) -> tuple[str, tuple[str, ...]] | None:
     found = words(file.name.rsplit(".", 1)[0])
-    start = next((index for index, word in enumerate(found) if TRACK_POSITION.fullmatch(word)), None)
+    folder = set(words(split_remote_path(file.remote_path)[0]))
+    positions = [
+        index for index, word in enumerate(found) if TRACK_POSITION.fullmatch(word) and set(found[:index]) <= folder
+    ]
 
-    if start is None or not set(found[:start]) <= set(words(split_remote_path(file.remote_path)[0])):
+    if not positions:
         return None
 
-    rest = found[start + 1 :]
+    start = positions[-1]
+    rest = [word for word in found[start + 1 :] if word not in JOINING_WORDS]
     title = rest[:-1] if len(rest) > 1 and COPY_MARKER.fullmatch(rest[-1]) else rest
     return (found[start], tuple(title)) if title else None
 

@@ -355,6 +355,25 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
             ["01 Untitled.flac", "02 Untitled.flac"],
         ),
         (
+            "@@x\\Objekt\\Objekt #4",
+            [("01 Needle and Thread.flac", 54), ("Objekt - Objekt #4 - 01 - Needle & Thread.flac", 54)],
+            ["01 Needle and Thread.flac"],
+        ),
+        (
+            "@@x\\Midland – Archive 01 - Realtime – GRD001 (2013)",
+            [
+                ("A Midland - Archive 01 (2).mp3", 13),
+                ("A Midland - Archive 01.mp3", 13),
+                ("B Midland - Realtime.mp3", 13),
+            ],
+            ["A Midland - Archive 01.mp3", "B Midland - Realtime.mp3"],
+        ),
+        (
+            "@@x\\Pépé Bradock\\Burning",
+            [("A Burning Hot.flac", 40), ("B The Right Way.flac", 40)],
+            ["A Burning Hot.flac", "B The Right Way.flac"],
+        ),
+        (
             "@@x\\Amorf\\Blending light",
             [
                 ("E1 - Amorf - Curiosity Step MASTER 2444.flac", 99),
