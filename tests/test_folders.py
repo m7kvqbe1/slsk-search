@@ -360,3 +360,37 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
 def test_duplicate_copies_of_a_track_are_fetched_once(folder, names, expected):
     files = [FolderFile(f"{folder}\\{name}", size * 1024**2) for name, size in names]
     assert [file.name for file in single_format(files)] == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "names", "expected"),
+    [
+        (
+            "Brian Eno - Music For Films",
+            "@@x\\Brian Eno\\Music for Films",
+            [
+                "Brian Eno - Music For Films - 01 - Aragon.mp3",
+                "Brian Eno - Music For Films II - 10 - Under Stars.mp3",
+                "Brian Eno - Music For Films III - 01 - Tension Block.mp3",
+                "More Music For Films - 02 - Patrolling Wire Borders.mp3",
+            ],
+            ["Brian Eno - Music For Films - 01 - Aragon.mp3"],
+        ),
+        (
+            "Basic Channel - Quadrant Dub",
+            "@@x\\Basic Channel\\Quadrant Dub",
+            ["01 Quadrant Dub I.flac", "02 Quadrant Dub II.flac"],
+            ["01 Quadrant Dub I.flac", "02 Quadrant Dub II.flac"],
+        ),
+    ],
+)
+def test_files_from_a_sequel_sharing_the_folder_are_left_out(line, folder, names, expected):
+    results = [search_result("alice", [file_data(f"{folder}\\{name}") for name in names])]
+    [found] = rank_folders(parse_release(line), results)
+    assert [file.name for file in found.files] == expected
+
+
+def test_a_folder_holding_only_a_sequel_is_not_offered():
+    names = ("Florian Kupfer - Lifetrax II - 01 Postsynaptic.flac", "Florian Kupfer - Lifetrax II - 02 Exo.flac")
+    results = [search_result("alice", [file_data(f"@@x\\Florian Kupfer\\Lifetrax\\{name}") for name in names])]
+    assert rank_folders(parse_release("Florian Kupfer - Lifetrax"), results) == []

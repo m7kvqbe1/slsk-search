@@ -249,6 +249,24 @@ def is_derivative(raw: str, name: list[str], title: list[str]) -> bool:
     return sequel or alias or collected or compiled or marked
 
 
+def names_a_sequel(file: FolderFile, title: list[str]) -> bool:
+    found = core(words(file.name.rsplit(".", 1)[0]))
+    start = run_start(found, title)
+    position = next((index for index, word in enumerate(found) if TRACK_POSITION.fullmatch(word)), None)
+
+    if start is None or position is None or start > position:
+        return False
+
+    following = found[start + len(title)] if start + len(title) < len(found) else None
+    preceding = found[start - 1] if start else None
+    return preceding == "more" or (following in SEQUEL_NUMERALS and following not in title)
+
+
+def release_files(release: ReleaseSpec, files: Iterable[FolderFile]) -> list[FolderFile]:
+    title = core(words(main_part(release.title)))
+    return [file for file in files if not names_a_sequel(file, title)]
+
+
 def core(found: list[str]) -> list[str]:
     return [word for word in found if word not in OPTIONAL_WORDS] or found
 
@@ -330,11 +348,11 @@ def rank_folders(
     limit: int = 10,
 ) -> list[FolderCandidate]:
     candidates = (
-        replace(candidate, files=tuple(single_format(candidate.files, formats)))
+        replace(candidate, files=tuple(release_files(release, single_format(candidate.files, formats))))
         for result in results
         for candidate in folders_of(result)
     )
-    relevant = (candidate for candidate in candidates if matches_release(release, candidate))
+    relevant = (candidate for candidate in candidates if candidate.files and matches_release(release, candidate))
     accepted = list(filter(partial(acceptable, formats, min_bitrate), relevant))
     typical_tracks = median(candidate.tracks for candidate in accepted) if accepted else 0
     return sorted(accepted, key=partial(folder_sort_key, formats, typical_tracks))[:limit]

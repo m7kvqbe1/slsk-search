@@ -386,3 +386,14 @@ def test_failed_source_also_skips_that_users_other_copies(store, config):
     [release] = store.releases()
     assert store.candidate(release.candidate_id).username == "alice"
     assert [candidate.outcome for candidate in store.candidates(1)] == ["failed", "failed", "active"]
+
+
+def test_start_leaves_out_files_from_a_sequel_in_the_same_folder(store, config):
+    names = ("01 Kindred.flac", "Burial - Kindred EP II - 01 Rival.flac")
+    listing = [FolderFile(f"{folder('alice')}\\{name}", 1000) for name in names]
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]}, listings={("alice", folder("alice")): listing})
+    service = prepared(store, config, gateway)
+
+    run(service.start_downloads())
+
+    assert [remote.rsplit("\\", 1)[1] for _, remote, _ in gateway.queued] == ["01 Kindred.flac"]
