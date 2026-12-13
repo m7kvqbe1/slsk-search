@@ -12,6 +12,7 @@ from .releases import ReleaseSpec, tokens, words
 
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
+OPTIONAL_WORDS = frozenset({"ep", "lp"})
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 
 
@@ -114,24 +115,44 @@ def own_name(folder: str) -> str:
     return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
 
 
-def is_weak(title: list[str]) -> bool:
-    return all(word.isdigit() or len(word) == 1 for word in title)
+def is_weak(found: list[str]) -> bool:
+    return all(word.isdigit() or len(word) == 1 for word in found)
 
 
-def title_in_name(artist: list[str], title: list[str], name: list[str]) -> bool:
-    if not is_weak(title):
-        return set(title) <= set(name)
+def core(found: list[str]) -> list[str]:
+    return [word for word in found if word not in OPTIONAL_WORDS] or found
 
-    alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
+
+def has_run(haystack: list[str], needle: list[str]) -> bool:
+    return any(haystack[start : start + len(needle)] == needle for start in range(len(haystack) - len(needle) + 1))
+
+
+def after_numbers(name: list[str]) -> list[str]:
     leading = next((index for index, word in enumerate(name) if not word.isdigit()), len(name))
-    return alone or name[leading : leading + len(artist + title)] == artist + title
+    return name[leading:]
+
+
+def release_parent(folder: str) -> list[str]:
+    parent, leaf = split_remote_path(folder)
+    container = split_remote_path(parent)[0] if DISC_FOLDER.match(leaf.strip()) else parent
+    return words(split_remote_path(container)[1])
+
+
+def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
+    return release_parent(candidate.folder) == artist if is_weak(artist) else set(artist) <= tokens(candidate.folder)
 
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     artist = words(release.artist)
-    return set(artist) <= tokens(candidate.folder) and title_in_name(
-        artist, words(release.title), words(own_name(candidate.folder))
-    )
+    title = core(words(release.title))
+    name = core(words(own_name(candidate.folder)))
+    together = after_numbers(name)[: len(artist + title)] == artist + title
+
+    if is_weak(title):
+        alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
+        return together or (alone and artist_present(artist, candidate))
+
+    return together or (has_run(name, title) and artist_present(artist, candidate))
 
 
 def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate) -> bool:

@@ -131,9 +131,22 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Omar-S - 005", "@@x\\Omar-S\\Omar-S Presents 005 Remixes", False),
         ("DJ Stingray - F.T.N.W.O.", "@@x\\Electro\\DJ Stingray - FTNWO [Unknown Precept]", True),
         ("DJ Stingray - F.T.N.W.O.", "@@x\\Electro\\DJ Stingray - F.T.N.W.O. (2008)", True),
+        (
+            ".g - The Raw EP",
+            "@@x\\Sorted By Label)\\[G]\\[Gearbox_Fusion]\\[GBF031][2026][The_Raw_Power_of_Techno_EP]",
+            False,
+        ),
+        (".g - The Raw EP", "@@x\\Music\\.g - The Raw (2014)", True),
+        (".g - The Raw EP", "@@x\\Music\\.g\\The Raw EP", True),
+        (".g - Chicken Coma", "@@x\\1 a 9\\(.G)\\Chicken Coma_2", True),
+        (".g - Chicken Coma", "@@x\\G\\Gearbox\\Chicken Coma", False),
+        ("Burial - Kindred EP", "@@x\\Burial - Kindred [Hyperdub 2012]", True),
+        ("Burial - Kindred EP", "@@x\\Burial\\Kindred Spirits EP", True),
+        ("Burial - Kindred EP", "@@x\\Burial\\EP Collection - Kindred", True),
+        ("Burial - Rival Dealer", "@@x\\Burial\\Dealer Rival", False),
     ],
 )
-def test_short_titles_need_artist_and_title_together(line, folder, matches):
+def test_matching_against_real_world_folder_names(line, folder, matches):
     results = [search_result("u", [file_data(f"{folder}\\01 Track.flac")])]
 
     assert bool(rank_folders(parse_release(line), results)) is matches
