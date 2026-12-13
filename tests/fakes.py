@@ -26,6 +26,7 @@ class FakeGateway:
         self.queued: list[tuple[str, str, str]] = []
         self.discarded: list[tuple[str, str]] = []
         self.searched: list[str] = []
+        self.rescans = 0
 
     async def search(self, query: str, window: float) -> list[SearchResult]:
         self.searched.append(query)
@@ -49,6 +50,10 @@ class FakeGateway:
 
     def download_speed(self) -> float:
         return 0.0
+
+    async def rescan_shares(self) -> tuple[int, int]:
+        self.rescans += 1
+        return (1, 20)
 
     def set_all(self, username: str, state: str, received: int = 1000, reason: str | None = None) -> None:
         for key in [key for key in self.transfers if key[0] == username]:

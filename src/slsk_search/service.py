@@ -45,6 +45,11 @@ class Service:
     def policy(self) -> RetryPolicy:
         return RetryPolicy(self.config.retry_backoff, self.config.max_attempts)
 
+    @property
+    def shares_downloads(self) -> bool:
+        downloads = self.config.downloads_dir.resolve()
+        return any(downloads.is_relative_to(shared.resolve()) for shared in self.config.shared_dirs)
+
     def log(self, release_id: int | None, kind: str, message: str) -> None:
         logger.info("%s: %s", kind, message)
         self.store.log(release_id, kind, message, self.clock())
@@ -141,6 +146,16 @@ class Service:
 
         self.store.complete(download.release.id, self.clock())
         self.log(download.release.id, "completed", f"{download.release.line}: {len(download.files)} files")
+
+        if self.shares_downloads:
+            await self.share()
+
+    async def share(self) -> None:
+        stats = await self.guarded("rescan shares", self.gateway.rescan_shares)
+
+        if stats:
+            folders, files = stats
+            self.log(None, "shared", f"Sharing {files} files in {folders} folders")
 
     async def refresh(self, download: Download) -> list[TransferStatus]:
         username = download.candidate.username

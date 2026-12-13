@@ -70,6 +70,8 @@ class Gateway(Protocol):
 
     def download_speed(self) -> float: ...
 
+    async def rescan_shares(self) -> tuple[int, int]: ...
+
 
 def build_settings(username: str, password: str, port: int, upnp: bool) -> Settings:
     return Settings(
@@ -193,3 +195,7 @@ class AioslskGateway:
 
     def download_speed(self) -> float:
         return self.client.transfers.get_download_speed()
+
+    async def rescan_shares(self) -> tuple[int, int]:
+        await self.client.shares.scan()
+        return self.client.shares.get_stats()

@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 
 import pytest
 from factories import file_data, search_result
@@ -134,6 +135,20 @@ def test_completed_release_is_marked_done_and_transfers_released(store, config):
     assert store.releases()[0].status == "done"
     assert len(gateway.discarded) == 2
     assert store.events()[0].kind == "completed"
+
+
+@pytest.mark.parametrize(("shared", "rescans"), [(True, 1), (False, 0)])
+def test_completed_release_is_shared_when_downloads_are_in_a_shared_folder(store, config, shared, rescans):
+    config = replace(config, shared_dirs=(config.downloads_dir,) if shared else ())
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    assert gateway.rescans == rescans
+    assert ("Sharing 20 files in 1 folders" in [event.message for event in store.events()]) is shared
 
 
 def test_failed_source_is_cleaned_up_and_next_source_started(store, config):
