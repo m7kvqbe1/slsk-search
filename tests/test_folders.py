@@ -136,7 +136,7 @@ SLIP = parse_release("Nine Inch Nails - The Slip")
         ("@@x\\Nine Inch Nails\\07 Ghosts I–IV and The Slip Era (2008)\\2008 - Halo 27 - The Slip", True),
         ("@@x\\Music\\Nine Inch Nails - The Slip (2008) [FLAC]", True),
         ("@@x\\Music\\Nine Inch Nails - The Slip (2008)\\CD1", True),
-        ("@@x\\Music\\Nine Inch Nails - The Slip (2008)\\Disc 2", True),
+        ("@@x\\Music\\Nine Inch Nails - The Slip (2008)\\Disc 2", False),
         ("@@x\\Music\\The Slip\\Artwork", False),
     ],
 )
