@@ -19,7 +19,7 @@ from .dashboard import snapshot
 from .matches import Criteria, rank, to_matches
 from .network import AioslskGateway, build_settings, connected_client, search_all, service_settings
 from .queries import read_queries
-from .releases import parse_release
+from .releases import ReleaseListError, parse_release, read_releases
 from .report import QueryReport, summary_line, write_csv, write_json
 from .service import Service
 from .status import build_status, format_status
@@ -65,14 +65,24 @@ def login_command(args: Namespace, config: Config) -> int:
 
 
 def add_command(args: Namespace, config: Config) -> int:
-    specs = [parse_release(line) for line in read_queries(args.file)]
+    try:
+        specs, invalid = read_releases(args.file)
+    except ReleaseListError as error:
+        print(error, file=sys.stderr)
+        return 2
+
     store = open_store(config)
     added = store.add(specs, time.time())
     store.log(None, "added", f"{added} releases added ({len(specs) - added} already listed)", time.time())
     emit(
         args,
-        {"added": added, "already_listed": len(specs) - added},
-        f"Added {added} releases ({len(specs) - added} already listed)",
+        {"added": added, "already_listed": len(specs) - added, "invalid": invalid},
+        "\n".join(
+            [
+                f"Added {added} releases ({len(specs) - added} already listed)",
+                *(f"  skipped {item}" for item in invalid),
+            ]
+        ),
     )
     return 0
 
@@ -86,6 +96,9 @@ def list_command(args: Namespace, config: Config) -> int:
             "status": release.status,
             "attempts": release.attempts,
             "last_error": release.last_error,
+            "year": release.year,
+            "label": release.label,
+            "catno": release.catno,
         }
         for release in releases
     ]

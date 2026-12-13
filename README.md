@@ -17,13 +17,22 @@ If the username doesn't exist yet, Soulseek registers it on your first login. Ed
 ## Usage
 
 ```sh
-uv run slsk add eps.txt          # one "Artist - Title" per line; # comments and blank lines are ignored
+uv run slsk add wanted.json      # a JSON list of releases (below)
+uv run slsk add eps.txt          # or one "Artist - Title" per line; # comments and blank lines are ignored
 uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes where it left off
 uv run slsk status               # progress summary (--json for agents)
 uv run slsk list --status given_up
 uv run slsk retry --given-up     # search again for everything that was given up
 uv run slsk skip 12 15           # stop looking for these releases
 ```
+
+A JSON list looks like this. `artist` and `title` are required; `year`, `label` and `catno` are optional and kept with the release:
+
+```json
+[{"artist": ".g", "title": "Chicken Coma", "year": 2012, "label": "Real Tone Records", "catno": "RTR 061"}]
+```
+
+Discogs conventions are cleaned up: a `(2)` suffix or trailing `*` on the artist is dropped, and `catno: "none"` or `year: 0` count as missing. Invalid items are listed by position and skipped; the rest are still added. Releases already on the list are ignored, so re-adding an updated file is safe.
 
 To keep it going across logouts and reboots:
 

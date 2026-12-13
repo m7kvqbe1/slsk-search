@@ -47,8 +47,8 @@ Every command takes `--json` except `run`, `login` and `dashboard-data`. Use JSO
 ## Starting a run
 
 1. `slsk status --json`. If the config or login is missing, ask the user to run `! uv run slsk init` and `! uv run slsk login`. Never ask for the password in chat.
-2. Tidy the list: one release per line as `Artist - Title`. Keep the artist and title as they appear on the release, and drop catalogue numbers, years and format tags.
-3. `slsk add list.txt --json` and report how many were added.
+2. Lists usually come as a JSON array of `{"artist", "title", "year", "label", "catno"}` objects; `slsk add` takes that file as it is. Plain text also works, one `Artist - Title` per line, with catalogue numbers, years and format tags left out of the line.
+3. `slsk add list.json --json` and report how many were added. If `invalid` isn't empty, tell the user which items were skipped and why.
 4. If `service.running` is false, ask before installing the launchd agent (`slsk service install --keep-awake`). It survives logouts and reboots; `--keep-awake` stops the Mac sleeping on mains power. For a short supervised session, `slsk run` in a background shell works too.
 
 ## Supervising (every ~30 minutes on a /loop)

@@ -10,9 +10,12 @@ def parse_queries(text: str) -> list[str]:
     return list(dict.fromkeys(line for line in lines if line and not line.startswith("#")))
 
 
+def read_text(source: Path) -> str:
+    return sys.stdin.read() if str(source) == "-" else source.read_text(encoding="utf-8")
+
+
 def read_queries(source: Path) -> list[str]:
-    text = sys.stdin.read() if str(source) == "-" else source.read_text(encoding="utf-8")
-    return parse_queries(text)
+    return parse_queries(read_text(source))
 
 
 def normalise_query(query: str) -> str:

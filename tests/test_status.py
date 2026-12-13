@@ -71,9 +71,40 @@ def test_cli_add_list_status_retry_skip(tmp_path, monkeypatch, capsys):
         assert main([*argv, "--json"]) == 0
         return json.loads(capsys.readouterr().out)
 
-    assert run_json("add", str(wanted)) == {"added": 2, "already_listed": 0}
+    assert run_json("add", str(wanted)) == {"added": 2, "already_listed": 0, "invalid": []}
     assert [item["release"] for item in run_json("list")] == ["Burial - Kindred EP", "Burial - Truant"]
     assert run_json("skip", "2") == {"skipped": 1}
     assert run_json("retry", "2") == {"retried": 1}
     assert run_json("status")["totals"]["pending"] == 2
     assert Config(home=tmp_path).database_path.exists()
+
+
+def test_cli_adds_a_json_list_and_reports_invalid_items(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("SLSK_HOME", str(tmp_path))
+    wanted = tmp_path / "wanted.json"
+    item = {"artist": ".g", "title": "Chicken Coma", "year": 2012, "label": "Real Tone Records", "catno": "RTR 061"}
+    wanted.write_text(json.dumps([item, {"artist": ".g"}]))
+
+    assert main(["add", str(wanted), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "added": 1,
+        "already_listed": 0,
+        "invalid": ["item 2: title must be text"],
+    }
+    assert main(["list", "--json"]) == 0
+    [listed] = json.loads(capsys.readouterr().out)
+    assert {key: listed[key] for key in ("release", "year", "label", "catno")} == {
+        "release": ".g - Chicken Coma",
+        "year": 2012,
+        "label": "Real Tone Records",
+        "catno": "RTR 061",
+    }
+
+
+def test_cli_add_refuses_broken_json(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("SLSK_HOME", str(tmp_path))
+    wanted = tmp_path / "wanted.json"
+    wanted.write_text("[{")
+
+    assert main(["add", str(wanted)]) == 2
+    assert "not valid JSON" in capsys.readouterr().err

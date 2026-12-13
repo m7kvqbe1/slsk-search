@@ -1,10 +1,18 @@
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
-from .queries import normalise_query
+from .queries import normalise_query, parse_queries, read_text
 
 UNSAFE_PATH_CHARACTERS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 TOKEN = re.compile(r"[^\W_]+")
+DISCOGS_SUFFIX = re.compile(r"\s*\(\d+\)$|\*$")
+TEXT_FIELDS = ("label", "catno")
+
+
+class ReleaseListError(ValueError):
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,3 +41,68 @@ def parse_release(line: str) -> ReleaseSpec:
 
 def tokens(text: str) -> set[str]:
     return set(TOKEN.findall(text.casefold()))
+
+
+def clean_artist(artist: str) -> str:
+    return DISCOGS_SUFFIX.sub("", artist.strip()).strip()
+
+
+def optional_text(value: object) -> str | None:
+    text = value.strip() if isinstance(value, str) else ""
+    return None if text.casefold() in ("", "none") else text
+
+
+def item_problem(item: object) -> str | None:
+    if not isinstance(item, dict):
+        return "not an object"
+
+    for field in ("artist", "title"):
+        if not isinstance(item.get(field), str) or not item[field].strip():
+            return f"{field} must be text"
+
+    year = item.get("year")
+
+    if year is not None and (isinstance(year, bool) or not isinstance(year, int)):
+        return "year must be a whole number"
+
+    for field in TEXT_FIELDS:
+        if item.get(field) is not None and not isinstance(item[field], str):
+            return f"{field} must be text"
+
+    return None
+
+
+def to_spec(item: dict[str, object]) -> ReleaseSpec:
+    artist = clean_artist(item["artist"])
+    title = item["title"].strip()
+    return ReleaseSpec(
+        f"{artist} - {title}",
+        artist,
+        title,
+        item.get("year") or None,
+        optional_text(item.get("label")),
+        optional_text(item.get("catno")),
+    )
+
+
+def parse_items(data: object) -> tuple[list[ReleaseSpec], list[str]]:
+    if not isinstance(data, list):
+        raise ReleaseListError("expected a JSON list of releases")
+
+    problems = [(number, item_problem(item)) for number, item in enumerate(data, start=1)]
+    specs = [to_spec(item) for item, (_, problem) in zip(data, problems) if problem is None]
+    return specs, [f"item {number}: {problem}" for number, problem in problems if problem]
+
+
+def read_releases(source: Path) -> tuple[list[ReleaseSpec], list[str]]:
+    text = read_text(source)
+
+    if not text.lstrip().startswith("["):
+        return [parse_release(line) for line in parse_queries(text)], []
+
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ReleaseListError(f"{source} is not valid JSON: {error}") from error
+
+    return parse_items(data)

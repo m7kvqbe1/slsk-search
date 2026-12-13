@@ -1,6 +1,6 @@
 import pytest
 
-from slsk_search.releases import parse_release, tokens
+from slsk_search.releases import ReleaseSpec, parse_items, parse_release, read_releases, tokens
 
 
 @pytest.mark.parametrize(
@@ -20,3 +20,69 @@ def test_parse_release(line, artist, title, query, directory):
 
 def test_tokens_are_case_folded_words():
     assert tokens("Röyksopp - Melody A.M. (2001) [FLAC]") == {"röyksopp", "melody", "a", "m", "2001", "flac"}
+
+
+def test_parse_items_keeps_metadata_and_cleans_discogs_conventions():
+    specs, problems = parse_items(
+        [
+            {"artist": ".g", "title": "Chicken Coma", "year": 2012, "label": "Real Tone Records", "catno": "RTR 061"},
+            {"artist": "Burial (2)", "title": " Truant ", "year": 0, "catno": "none", "extra": True},
+            {"artist": "Anton Zap*", "title": "Ain't Got Time", "year": None, "label": None},
+        ]
+    )
+
+    assert specs == [
+        ReleaseSpec(".g - Chicken Coma", ".g", "Chicken Coma", 2012, "Real Tone Records", "RTR 061"),
+        ReleaseSpec("Burial - Truant", "Burial", "Truant"),
+        ReleaseSpec("Anton Zap - Ain't Got Time", "Anton Zap", "Ain't Got Time"),
+    ]
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("item", "problem"),
+    [
+        ({"title": "X"}, "item 2: artist must be text"),
+        ({"artist": "A", "title": " "}, "item 2: title must be text"),
+        ({"artist": "A", "title": "X", "year": "2012"}, "item 2: year must be a whole number"),
+        ({"artist": "A", "title": "X", "year": True}, "item 2: year must be a whole number"),
+        ({"artist": "A", "title": "X", "catno": 61}, "item 2: catno must be text"),
+        ("A - X", "item 2: not an object"),
+    ],
+)
+def test_parse_items_reports_invalid_items_and_keeps_the_rest(item, problem):
+    specs, problems = parse_items([{"artist": "A", "title": "Fine"}, item])
+
+    assert [spec.line for spec in specs] == ["A - Fine"]
+    assert problems == [problem]
+
+
+def test_parse_items_rejects_anything_but_a_list():
+    with pytest.raises(ValueError, match="list"):
+        parse_items({"artist": "A", "title": "X"})
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("wanted.json", '[{"artist": "A", "title": "One"}, {"artist": "B", "title": "Two"}]'),
+        ("wanted.txt", "# list\nA - One\nB - Two\nA - One\n"),
+        ("no-extension", '  [{"artist": "A", "title": "One"}, {"artist": "B", "title": "Two"}]'),
+    ],
+)
+def test_read_releases_accepts_json_or_lines(tmp_path, name, content):
+    path = tmp_path / name
+    path.write_text(content)
+
+    specs, problems = read_releases(path)
+
+    assert [spec.line for spec in specs] == ["A - One", "B - Two"]
+    assert problems == []
+
+
+def test_read_releases_reports_broken_json(tmp_path):
+    path = tmp_path / "wanted.json"
+    path.write_text('[{"artist": "A",]')
+
+    with pytest.raises(ValueError, match="not valid JSON"):
+        read_releases(path)
