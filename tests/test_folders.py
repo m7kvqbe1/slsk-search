@@ -461,6 +461,12 @@ def test_a_folder_holding_only_a_sequel_is_not_offered():
         ("Dinky - Acid In My Fridge", "@@x\\[CORDIG016] Dinky - Acid In My Fridge Parts (2010)", "parts or stems"),
         ("Dinky - Acid In My Fridge", "@@x\\Dinky - Acid In My Fridge (2005)", None),
         ("Foo - Body Parts", "@@x\\Foo - Body Parts", None),
+        (
+            "The Isley Brothers - It's Your Thing",
+            "@@x\\The Isley Brothers\\It’s Your Thing - The Story of The Isley Brothers (1999)",
+            "compilation",
+        ),
+        ("Foo - The Story Of Foo", "@@x\\Foo - The Story Of Foo", None),
     ],
 )
 def test_explains_why_a_folder_does_not_match(line, folder, reason):

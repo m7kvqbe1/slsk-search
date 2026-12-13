@@ -23,7 +23,7 @@ LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
 PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
-COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"])
+COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
 TAG_WORDS = frozenset(
     {"flac", "mp3", "wav", "aiff", "web", "vinyl", "cd", "cdm", "kbps", "bit", "khz", "promo", "remastered", "v0"}
 )
