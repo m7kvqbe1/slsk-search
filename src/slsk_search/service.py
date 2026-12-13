@@ -10,7 +10,7 @@ from pathlib import Path
 from .config import Config
 from .folders import FolderFile, rank_folders, single_format
 from .network import Gateway, TransferStatus
-from .releases import UNSAFE_PATH_CHARACTERS
+from .releases import UNSAFE_PATH_CHARACTERS, tokens
 from .store import Download, Release, RetryPolicy, Store, StoredCandidate, StoredFile
 
 logger = logging.getLogger(__name__)
@@ -59,6 +59,11 @@ class Service:
 
         if release is None:
             return None
+
+        if not tokens(release.spec.query):
+            self.store.skip([release.id], self.clock())
+            self.log(release.id, "skipped", f"{release.line}: nothing to search for")
+            return release
 
         results = await self.gateway.search(release.spec.query, self.config.search_window)
         candidates = rank_folders(

@@ -237,3 +237,15 @@ def test_private_messages_are_logged_once(store, config):
     assert [(event.kind, event.message) for event in store.events()] == [
         ("message", "alice: Please share some files before downloading")
     ]
+
+
+def test_releases_with_nothing_to_search_for_are_skipped_not_searched(store, config):
+    gateway = FakeGateway()
+    store.add([parse_release("##### - #####")], now=0)
+    service = make_service(store, config, gateway)
+
+    run(service.search_next())
+
+    assert gateway.searched == []
+    assert store.releases()[0].status == "skipped"
+    assert store.events()[0].message == "##### - #####: nothing to search for"

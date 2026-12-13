@@ -75,6 +75,9 @@ def item_problem(item: object) -> str | None:
         if item.get(field) is not None and not isinstance(item[field], str):
             return f"{field} must be text"
 
+    if not tokens(f"{item['artist']} {item['title']}"):
+        return "nothing to search for in artist or title"
+
     return None
 
 
@@ -104,7 +107,11 @@ def read_releases(source: Path) -> tuple[list[ReleaseSpec], list[str]]:
     text = read_text(source)
 
     if not text.lstrip().startswith("["):
-        return [parse_release(line) for line in parse_queries(text)], []
+        lines = parse_queries(text)
+        return (
+            [parse_release(line) for line in lines if tokens(line)],
+            [f"nothing to search for in '{line}'" for line in lines if not tokens(line)],
+        )
 
     try:
         data = json.loads(text)

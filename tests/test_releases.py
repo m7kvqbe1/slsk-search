@@ -66,6 +66,7 @@ def test_parse_items_keeps_metadata_and_cleans_discogs_conventions():
         ({"artist": "A", "title": "X", "year": True}, "item 2: year must be a whole number"),
         ({"artist": "A", "title": "X", "catno": 61}, "item 2: catno must be text"),
         ("A - X", "item 2: not an object"),
+        ({"artist": "#####", "title": "#####"}, "item 2: nothing to search for in artist or title"),
     ],
 )
 def test_parse_items_reports_invalid_items_and_keeps_the_rest(item, problem):
@@ -104,3 +105,13 @@ def test_read_releases_reports_broken_json(tmp_path):
 
     with pytest.raises(ValueError, match="not valid JSON"):
         read_releases(path)
+
+
+def test_text_lines_with_nothing_to_search_for_are_reported(tmp_path):
+    path = tmp_path / "wanted.txt"
+    path.write_text("A - One\n*** - ***\n")
+
+    specs, problems = read_releases(path)
+
+    assert [spec.line for spec in specs] == ["A - One"]
+    assert problems == ["nothing to search for in '*** - ***'"]
