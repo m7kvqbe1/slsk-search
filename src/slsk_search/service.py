@@ -196,6 +196,10 @@ class Service:
         return [status or TransferStatus("queued", file.bytes, None) for file, status in zip(download.files, statuses)]
 
     async def check(self, download: Download) -> None:
+        if not self.still_matches(download.release, download.candidate):
+            await self.fail(download, "no longer matches")
+            return
+
         now = self.clock()
         statuses = await self.refresh(download)
         failures = [status for status in statuses if status.state in FAILED_STATES]

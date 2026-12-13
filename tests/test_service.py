@@ -348,3 +348,20 @@ def test_release_searches_again_when_no_stored_candidate_still_matches(store, co
     [release] = store.releases()
     assert release.status == "pending"
     assert release.last_error == "no longer matches"
+
+
+def test_download_that_no_longer_matches_is_dropped(store, config):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    outdated = stored("bob", "@@bob\\Burial\\Kindred EP Remixes")
+    store.record_search(1, [outdated, stored("alice", folder("alice"))], RetryPolicy((60,), 3), now=0)
+    store.start_download(
+        1, 1, [(f"{outdated.folder}\\01 Track.flac", str(config.downloads_dir / "x.flac"), 1000)], now=0
+    )
+    gateway = FakeGateway()
+    service = make_service(store, config, gateway, Clock())
+
+    run(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "found"
+    assert [candidate.outcome for candidate in store.candidates(1)] == ["failed", None]
