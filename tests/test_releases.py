@@ -1,6 +1,6 @@
 import pytest
 
-from slsk_search.releases import ReleaseSpec, parse_items, parse_release, read_releases, tokens
+from slsk_search.releases import ReleaseSpec, parse_items, parse_release, read_releases, tokens, words
 
 
 @pytest.mark.parametrize(
@@ -19,7 +19,25 @@ def test_parse_release(line, artist, title, query, directory):
 
 
 def test_tokens_are_case_folded_words():
-    assert tokens("Röyksopp - Melody A.M. (2001) [FLAC]") == {"röyksopp", "melody", "a", "m", "2001", "flac"}
+    assert tokens("Röyksopp - Melody A.M. (2001) [FLAC]") == {"röyksopp", "melody", "am", "2001", "flac"}
+
+
+def test_words_join_dotted_initials_and_keep_order():
+    assert words("Mac & B.G. - F.T.N.W.O. #4 N W, Vol. 2, Mr. C, 5.1398° N") == [
+        "mac",
+        "bg",
+        "ftnwo",
+        "4",
+        "n",
+        "w",
+        "vol",
+        "2",
+        "mr",
+        "c",
+        "5",
+        "1398",
+        "n",
+    ]
 
 
 def test_parse_items_keeps_metadata_and_cleans_discogs_conventions():

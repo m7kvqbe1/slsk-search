@@ -112,6 +112,34 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
 
 
 @pytest.mark.parametrize(
+    ("line", "folder", "matches"),
+    [
+        (
+            ".g - #4",
+            "@@x\\Hip-Hop by Artist\\VA\\VA-Strictly 4 Traps N Trunks Presents - Free C-Murder, Mac & B.G.-2021",
+            False,
+        ),
+        (".g - #4", "@@x\\G:\\_Soundtracks\\Castle\\Сезон 4 (2011-2012)", False),
+        (".g - #4", "@@x\\B\\B.G\\B.G. - Ply It How It Go Vol. 4 - 2006", False),
+        (".g - #4", "@@x\\Music\\.g\\4 Seasons", False),
+        (".g - #4", "@@x\\The Rebel\\[2020-04-01] I Am Sorry About My Hair Smoke Trak Cigarets G 4 F-ort", False),
+        (".g - #4", "@@x\\Music\\[2014] .g - #4", True),
+        (".g - #4", "@@x\\Music\\.g - #4 (2014)", True),
+        (".g - #4", "@@x\\Music\\.g\\#4", True),
+        (".g - #4", "@@x\\Music\\.g\\#4 [2014]\\CD1", True),
+        ("Omar-S - 005", "@@x\\House\\Omar S - 005 [FXHE]", True),
+        ("Omar-S - 005", "@@x\\Omar-S\\Omar-S Presents 005 Remixes", False),
+        ("DJ Stingray - F.T.N.W.O.", "@@x\\Electro\\DJ Stingray - FTNWO [Unknown Precept]", True),
+        ("DJ Stingray - F.T.N.W.O.", "@@x\\Electro\\DJ Stingray - F.T.N.W.O. (2008)", True),
+    ],
+)
+def test_short_titles_need_artist_and_title_together(line, folder, matches):
+    results = [search_result("u", [file_data(f"{folder}\\01 Track.flac")])]
+
+    assert bool(rank_folders(parse_release(line), results)) is matches
+
+
+@pytest.mark.parametrize(
     ("formats", "extension"),
     [((), "flac"), (("mp3",), "mp3"), (("mp3", "flac"), "mp3")],
 )

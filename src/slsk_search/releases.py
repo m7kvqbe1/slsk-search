@@ -7,6 +7,7 @@ from .queries import normalise_query, parse_queries, read_text
 
 UNSAFE_PATH_CHARACTERS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 TOKEN = re.compile(r"[^\W_]+")
+DOTTED_INITIALS = re.compile(r"(?<![^\W_])(?:[^\W\d_]\.)+[^\W\d_]?(?![^\W_])")
 DISCOGS_SUFFIX = re.compile(r"\s*\(\d+\)$|\*$")
 TEXT_FIELDS = ("label", "catno")
 
@@ -39,8 +40,13 @@ def parse_release(line: str) -> ReleaseSpec:
     return ReleaseSpec(line, artist.strip(), title.strip()) if separator else ReleaseSpec(line, "", line.strip())
 
 
+def words(text: str) -> list[str]:
+    joined = DOTTED_INITIALS.sub(lambda match: match.group().replace(".", ""), text)
+    return TOKEN.findall(joined.casefold())
+
+
 def tokens(text: str) -> set[str]:
-    return set(TOKEN.findall(text.casefold()))
+    return set(words(text))
 
 
 def clean_artist(artist: str) -> str:

@@ -8,10 +8,11 @@ from aioslsk.protocol.primitives import AttributeKey, FileData
 from aioslsk.search.model import SearchResult
 
 from .matches import LOSSLESS_EXTENSIONS, file_extension, format_rank
-from .releases import ReleaseSpec, tokens
+from .releases import ReleaseSpec, tokens, words
 
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
+NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,9 +114,23 @@ def own_name(folder: str) -> str:
     return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
 
 
+def is_weak(title: list[str]) -> bool:
+    return all(word.isdigit() or len(word) == 1 for word in title)
+
+
+def title_in_name(artist: list[str], title: list[str], name: list[str]) -> bool:
+    if not is_weak(title):
+        return set(title) <= set(name)
+
+    alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
+    leading = next((index for index, word in enumerate(name) if not word.isdigit()), len(name))
+    return alone or name[leading : leading + len(artist + title)] == artist + title
+
+
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
-    return tokens(release.title) <= tokens(own_name(candidate.folder)) and tokens(release.artist) <= tokens(
-        candidate.folder
+    artist = words(release.artist)
+    return set(artist) <= tokens(candidate.folder) and title_in_name(
+        artist, words(release.title), words(own_name(candidate.folder))
     )
 
 
