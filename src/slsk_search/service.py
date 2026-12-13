@@ -40,6 +40,7 @@ class Service:
     config: Config
     clock: Callable[[], float] = time.time
     started_at: float = field(default_factory=time.time)
+    username: str = ""
 
     @property
     def policy(self) -> RetryPolicy:
@@ -114,6 +115,7 @@ class Service:
             await self.start(release, candidate)
             busy.add(candidate.username)
             started += 1
+            self.heartbeat()
 
         return started
 
@@ -212,12 +214,12 @@ class Service:
         for sender, text in self.gateway.messages():
             self.log(None, "message", f"{sender}: {text}")
 
-    def heartbeat(self, username: str) -> None:
+    def heartbeat(self) -> None:
         self.store.set_meta(
             "service",
             {
                 "pid": os.getpid(),
-                "username": username,
+                "username": self.username,
                 "started_at": self.started_at,
                 "heartbeat_at": self.clock(),
                 "download_speed": self.gateway.download_speed(),
@@ -241,12 +243,12 @@ class Service:
             searched = await self.guarded("search", self.search_next)
             await wait(stop, self.config.search_interval if searched else IDLE_SEARCH_POLL)
 
-    async def download_loop(self, stop: asyncio.Event, username: str, until_done: bool) -> None:
+    async def download_loop(self, stop: asyncio.Event, until_done: bool) -> None:
         while not stop.is_set():
             await self.guarded("monitor", self.monitor)
             await self.guarded("start downloads", self.start_downloads)
             self.read_messages()
-            self.heartbeat(username)
+            self.heartbeat()
 
             if until_done and self.finished():
                 stop.set()
@@ -254,12 +256,13 @@ class Service:
             await wait(stop, MONITOR_INTERVAL)
 
     async def run(self, stop: asyncio.Event, username: str, until_done: bool = False) -> None:
+        self.username = username
         self.store.reset_progress_clocks(self.clock())
         self.log(None, "service", f"started as {username}")
         try:
             async with asyncio.TaskGroup() as group:
                 group.create_task(self.search_loop(stop))
-                group.create_task(self.download_loop(stop, username, until_done))
+                group.create_task(self.download_loop(stop, until_done))
         finally:
             self.store.set_meta("service", {**(self.store.meta("service") or {}), "heartbeat_at": None})
             self.log(None, "service", "stopped")

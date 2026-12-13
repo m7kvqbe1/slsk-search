@@ -249,3 +249,24 @@ def test_releases_with_nothing_to_search_for_are_skipped_not_searched(store, con
     assert gateway.searched == []
     assert store.releases()[0].status == "skipped"
     assert store.events()[0].message == "##### - #####: nothing to search for"
+
+
+class SlowListingGateway(FakeGateway):
+    def __init__(self, clock, **kwargs):
+        super().__init__(**kwargs)
+        self.clock = clock
+
+    async def list_folder(self, username, folder):
+        self.clock.now += 30
+        return await super().list_folder(username, folder)
+
+
+def test_heartbeat_keeps_beating_while_slow_listings_start_downloads(store, config):
+    clock = Clock()
+    gateway = SlowListingGateway(clock, results={QUERY: [kindred("alice")], "Burial Truant": [kindred("bob")]})
+    service = prepared(store, config, gateway, clock, lines=("Burial - Kindred EP", "Burial - Truant"))
+    service.username = "me"
+
+    run(service.start_downloads())
+
+    assert store.meta("service")["heartbeat_at"] == clock.now
