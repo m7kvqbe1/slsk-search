@@ -1,5 +1,6 @@
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from .queries import normalise_query, parse_queries, read_text
 
 UNSAFE_PATH_CHARACTERS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 TOKEN = re.compile(r"[^\W_]+")
+UNDECOMPOSABLE = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th"})
 DOTTED_INITIALS = re.compile(r"(?<![^\W_])(?:[^\W\d_]\.)+[^\W\d_]?(?![^\W_])")
 DISCOGS_SUFFIX = re.compile(r"\s*\(\d+\)$|\*$")
 TEXT_FIELDS = ("label", "catno")
@@ -40,9 +42,14 @@ def parse_release(line: str) -> ReleaseSpec:
     return ReleaseSpec(line, artist.strip(), title.strip()) if separator else ReleaseSpec(line, "", line.strip())
 
 
+def plain(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.casefold().translate(UNDECOMPOSABLE))
+    return "".join(character for character in decomposed if not unicodedata.combining(character))
+
+
 def words(text: str) -> list[str]:
     joined = DOTTED_INITIALS.sub(lambda match: match.group().replace(".", ""), text)
-    return TOKEN.findall(joined.casefold())
+    return TOKEN.findall(plain(joined))
 
 
 def tokens(text: str) -> set[str]:

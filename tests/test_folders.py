@@ -144,6 +144,7 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Burial - Kindred EP", "@@x\\Burial\\Kindred Spirits EP", True),
         ("Burial - Kindred EP", "@@x\\Burial\\EP Collection - Kindred", True),
         ("Burial - Rival Dealer", "@@x\\Burial\\Dealer Rival", False),
+        ("Agnès - Jedi House EP", "@@x\\complete\\agnes-jedi_house_ep-(vit015)-web-2013-cbr", True),
     ],
 )
 def test_matching_against_real_world_folder_names(line, folder, matches):

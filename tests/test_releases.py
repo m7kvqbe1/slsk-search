@@ -19,7 +19,7 @@ def test_parse_release(line, artist, title, query, directory):
 
 
 def test_tokens_are_case_folded_words():
-    assert tokens("Röyksopp - Melody A.M. (2001) [FLAC]") == {"röyksopp", "melody", "am", "2001", "flac"}
+    assert tokens("Röyksopp - Melody A.M. (2001) [FLAC]") == {"royksopp", "melody", "am", "2001", "flac"}
 
 
 def test_words_join_dotted_initials_and_keep_order():
@@ -115,3 +115,15 @@ def test_text_lines_with_nothing_to_search_for_are_reported(tmp_path):
 
     assert [spec.line for spec in specs] == ["A - One"]
     assert problems == ["nothing to search for in '*** - ***'"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Agnès - Jedi House EP", ["agnes", "jedi", "house", "ep"]),
+        ("Âme - Rej", ["ame", "rej"]),
+        ("Röyksopp / Ståle / Øyvind / Æther / Straße", ["royksopp", "stale", "oyvind", "aether", "strasse"]),
+    ],
+)
+def test_words_ignore_accents(text, expected):
+    assert words(text) == expected
