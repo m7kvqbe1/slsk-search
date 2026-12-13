@@ -56,6 +56,7 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
   - a title made only of numbers, Roman numerals or one- and two-letter words, like `#4`, `005` or `II`, must start the folder name with the artist (`.g - #4`, `[2014] .g - #4`) or be the whole folder name (`.g\#4`)
   - a one-letter artist, like `.g`, must start the folder name with the title or be the parent folder's whole name (`(.G)\Chicken Coma`)
   - a self-titled release, like `Andrés - Andrés`, needs the title again besides the artist's name, so `Andrés - II` doesn't count
+  - `[…]` and `{…}` tags after the folder's main name, such as `{Art of Vengeance AOVCD001}` or `[FLAC]`, are ignored when looking for the title, so a label's name can't stand in for it. Tags at the start, like `[2014]`, still count.
   - a volume or part number in the folder name (`Vol.2`, `Pt 1`, `Part II`) must also be in the title, so `Pepper Exchange EP` doesn't take `Pepper Exchange Vol.2`
 - **Whole folders:** only audio files are fetched, in a single format per folder. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
 - **Ranking:** users with a free upload slot come first, then your `formats` order, then more tracks, then lossless before lossy, then higher bitrate, then shorter queue, then faster speed.
