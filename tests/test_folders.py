@@ -67,7 +67,7 @@ def test_partial_folder_with_a_free_slot_ranks_below_complete_folders():
     assert [c.username for c in rank_folders(RELEASE, results)] == ["busy", "queued", "partial"]
 
 
-def test_ranks_complete_folders_then_free_slots_then_lossless():
+def test_ranks_complete_folders_then_quality_then_free_slots():
     results = [
         kindred("busy", ["1.flac", "2.flac", "3.flac"], has_free_slots=False),
         kindred("lossy", ["1.mp3", "2.mp3", "3.mp3"]),
@@ -75,7 +75,24 @@ def test_ranks_complete_folders_then_free_slots_then_lossless():
         kindred("complete", ["1.flac", "2.flac", "3.flac"]),
     ]
 
-    assert [c.username for c in rank_folders(RELEASE, results)] == ["complete", "lossy", "busy", "partial"]
+    assert [c.username for c in rank_folders(RELEASE, results)] == ["complete", "busy", "lossy", "partial"]
+
+
+def encoded(username, bitrate, **kwargs):
+    names = ("01 Kindred.mp3", "02 Loner.mp3")
+    files = [file_data(f"@@{username}\\Burial - Kindred EP\\{name}", bitrate=bitrate) for name in names]
+    return search_result(username, files, **kwargs)
+
+
+def test_lossless_and_320_wait_in_a_queue_ahead_of_a_free_low_bitrate_copy():
+    results = [
+        encoded("free128", 128),
+        kindred("queued_flac", ["01 Kindred.flac", "02 Loner.flac"], has_free_slots=False),
+        encoded("queued320", 320, has_free_slots=False),
+        encoded("free320", 320),
+    ]
+
+    assert [c.username for c in rank_folders(RELEASE, results)] == ["free320", "queued_flac", "queued320", "free128"]
 
 
 @pytest.mark.parametrize(

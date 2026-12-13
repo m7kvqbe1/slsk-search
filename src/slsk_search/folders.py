@@ -41,6 +41,7 @@ ROMAN_NUMERALS = {
     "ix": "9",
     "x": "10",
 }
+HIGH_BITRATE = 300
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{1,2}")
 COPY_MARKER = re.compile(r"\d|copy")
@@ -325,13 +326,18 @@ def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCand
     )
 
 
+def is_high_quality(candidate: FolderCandidate) -> bool:
+    return candidate.extension in LOSSLESS_EXTENSIONS or (candidate.bitrate or 0) >= HIGH_BITRATE
+
+
 def folder_sort_key(
     formats: tuple[str, ...], typical_tracks: float, candidate: FolderCandidate
-) -> tuple[bool, bool, int, int, bool, int, int, int]:
+) -> tuple[bool, bool, bool, int, int, bool, int, int, int]:
     return (
         candidate.tracks < typical_tracks,
-        not candidate.has_free_slots,
         format_rank(formats, candidate.extension),
+        not is_high_quality(candidate),
+        not candidate.has_free_slots,
         -candidate.tracks,
         candidate.extension not in LOSSLESS_EXTENSIONS,
         -(candidate.bitrate or 0),
