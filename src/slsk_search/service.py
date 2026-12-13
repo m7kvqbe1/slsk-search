@@ -203,6 +203,10 @@ class Service:
         for download in self.store.downloads():
             await self.check(download)
 
+    def read_messages(self) -> None:
+        for sender, text in self.gateway.messages():
+            self.log(None, "message", f"{sender}: {text}")
+
     def heartbeat(self, username: str) -> None:
         self.store.set_meta(
             "service",
@@ -236,6 +240,7 @@ class Service:
         while not stop.is_set():
             await self.guarded("monitor", self.monitor)
             await self.guarded("start downloads", self.start_downloads)
+            self.read_messages()
             self.heartbeat(username)
 
             if until_done and self.finished():

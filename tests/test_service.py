@@ -224,3 +224,16 @@ def test_run_until_done_downloads_everything_then_stops(store, config, monkeypat
     }
     assert store.meta("service")["username"] == "me"
     assert build_status(store, now=clock.now)["service"]["running"] is False
+
+
+def test_private_messages_are_logged_once(store, config):
+    gateway = FakeGateway()
+    service = make_service(store, config, gateway)
+    gateway.inbox = [("alice", "Please share some files before downloading")]
+
+    service.read_messages()
+    service.read_messages()
+
+    assert [(event.kind, event.message) for event in store.events()] == [
+        ("message", "alice: Please share some files before downloading")
+    ]

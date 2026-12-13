@@ -6,6 +6,7 @@ from typing import Protocol
 
 from aioslsk.client import SoulSeekClient
 from aioslsk.commands import PeerGetDirectoryContentCommand
+from aioslsk.events import PrivateMessageEvent
 from aioslsk.exceptions import AioSlskException
 from aioslsk.search.model import SearchRequest, SearchResult
 from aioslsk.settings import (
@@ -71,6 +72,8 @@ class Gateway(Protocol):
     def download_speed(self) -> float: ...
 
     async def rescan_shares(self) -> tuple[int, int]: ...
+
+    def messages(self) -> list[tuple[str, str]]: ...
 
 
 def build_settings(username: str, password: str, port: int, upnp: bool) -> Settings:
@@ -139,6 +142,15 @@ def join_remote(folder: str, name: str) -> str:
 class AioslskGateway:
     def __init__(self, client: SoulSeekClient):
         self.client = client
+        self.inbox: list[tuple[str, str]] = []
+        client.events.register(PrivateMessageEvent, self.receive)
+
+    async def receive(self, event: PrivateMessageEvent) -> None:
+        self.inbox.append((event.message.user.name, event.message.message))
+
+    def messages(self) -> list[tuple[str, str]]:
+        received, self.inbox = self.inbox, []
+        return received
 
     async def search(self, query: str, window: float) -> list[SearchResult]:
         return await search(self.client.searches, query, window)
