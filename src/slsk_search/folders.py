@@ -23,6 +23,9 @@ LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"])
+TAG_WORDS = frozenset(
+    {"flac", "mp3", "wav", "aiff", "web", "vinyl", "cd", "cdm", "kbps", "bit", "khz", "promo", "remastered", "v0"}
+)
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -172,6 +175,19 @@ def starts_with_artist_then_title(name: list[str], artist: list[str], title: lis
     return (rest[len(artist) :] if repeated else rest)[: len(title)] == title
 
 
+def is_tag_word(word: str) -> bool:
+    return word in TAG_WORDS or any(character.isdigit() for character in word)
+
+
+def titled_segment(name: str, title: list[str]) -> bool:
+    segments = [after_numbers(core(words(segment))) for segment in SEGMENT.split(name)]
+    return any(
+        found[: len(title)] == title
+        and all(is_tag_word(word) for rest in [found[len(title) :], *segments[index + 1 :]] for word in rest)
+        for index, found in enumerate(segments)
+    )
+
+
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
     def opened(found: list[str]) -> bool:
         found = after_numbers(found)
@@ -245,6 +261,9 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
 
     if is_weak(title):
         return together or (alone and artist_present(artist, candidate))
+
+    if title != artist and title[: len(artist)] == artist:
+        return has_run(name, artist + title) or (titled_segment(raw, title) and artist_present(artist, candidate))
 
     if title == artist:
         return has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)

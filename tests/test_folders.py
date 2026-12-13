@@ -222,6 +222,13 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ),
         ("Patrice Rushen - Haven't You Heard", "@@x\\Patrice Rushen - Haven't You Heard (1979)", True),
         ("Foo - The Best Of Foo", "@@x\\Foo - The Best Of Foo (2001)", True),
+        ("Objekt - Objekt #4", "@@x\\new 4\\Objekt 4 - Facility 77 2004 (320 kbps)", False),
+        ("Objekt - Objekt #4", "@@x\\Objekt\\2017 - Objekt #4 (OBJEKT004)", True),
+        ("Objekt - Objekt #4", "@@x\\Objekt\\2017 - Objekt #4 (flac)", True),
+        ("Objekt - Objekt #4", "@@x\\Objekt\\[2017] objekt #4", True),
+        ("Objekt - Objekt #4", "@@x\\Objekt - Objekt #4 [2017] [FLAC]", True),
+        ("Alien Rain - Alien Rain IV", "@@x\\Alien Rain\\(2014) Alien Rain IV (AR4)", True),
+        ("Nitejams - Nitejams 01", "@@x\\Nitejams\\[2015] Nitejams 01", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
