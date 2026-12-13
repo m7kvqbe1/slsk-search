@@ -33,6 +33,7 @@ def config(tmp_path):
         search_window=0,
         search_interval=0,
         stall_timeout=100,
+        start_timeout=50,
         retry_backoff=(60,),
         max_attempts=2,
         max_active_releases=2,
@@ -286,3 +287,35 @@ def test_restart_only_forgives_the_downtime_when_timing_stalls(store, config):
     run(make_service(store, config, gateway, clock).run(stop, "me"))
 
     assert store.releases()[0].progress_at == started + 900
+
+
+def test_source_that_never_starts_is_dropped_after_the_start_timeout(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice"), kindred("bob", has_free_slots=False)]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    clock.now += 60
+    run(service.monitor())
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert store.candidate(release.candidate_id).username == "bob"
+    assert "alice didn't start within 1 min, trying next source" in [
+        event.message.split(": ", 1)[1] for event in store.events()
+    ]
+
+
+def test_source_that_has_started_sending_gets_the_full_stall_timeout(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    clock.now += 10
+    gateway.set_all("alice", "downloading", received=10)
+    run(service.monitor())
+    clock.now += 60
+    run(service.monitor())
+
+    assert store.releases()[0].status == "downloading"

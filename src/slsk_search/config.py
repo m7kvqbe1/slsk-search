@@ -30,10 +30,13 @@ upnp = true
 search_window = 20
 search_interval = 30
 
-# Releases downloading at once (never more than one per user).
-max_active_releases = 5
+# Releases in flight at once, waiting in a user's upload queue or downloading (never more than one per user).
+max_active_releases = 20
 
-# Seconds without any progress before giving up on a source and trying the next one.
+# Seconds to wait for a source to send its first bytes before trying the next one.
+start_timeout = 1200
+
+# Seconds without any progress, once a source has started sending, before trying the next one.
 stall_timeout = 3600
 
 # Seconds to wait before searching again for a release with no usable source, per attempt.
@@ -59,7 +62,8 @@ class Config:
     upnp: bool = True
     search_window: float = 20
     search_interval: float = 30
-    max_active_releases: int = 5
+    max_active_releases: int = 20
+    start_timeout: float = 1200
     stall_timeout: float = 3600
     retry_backoff: tuple[int, ...] = (3600, 14400, 43200, 86400)
     max_attempts: int = 8

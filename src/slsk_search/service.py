@@ -203,6 +203,12 @@ class Service:
             await self.fail(download, reason)
             return
 
+        started = any(status.received > 0 or status.state == "complete" for status in statuses)
+
+        if not started and idle_for > self.config.start_timeout:
+            await self.fail(download, f"didn't start within {round(self.config.start_timeout / 60)} min")
+            return
+
         if not progressed and idle_for > self.config.stall_timeout:
             await self.fail(download, f"stalled for {round(idle_for / 60)} min")
 
