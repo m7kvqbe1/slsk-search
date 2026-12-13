@@ -443,6 +443,17 @@ class Store:
             )
             return "found"
 
+    def reject_candidate(self, candidate_id: int, reason: str, policy: RetryPolicy, now: float) -> str:
+        with self.transaction() as connection:
+            release_id = connection.execute(
+                "UPDATE candidates SET outcome = 'rejected', outcome_reason = ? WHERE id = ? RETURNING release_id",
+                (reason, candidate_id),
+            ).fetchone()[0]
+            remaining = connection.execute(
+                "SELECT COUNT(*) FROM candidates WHERE release_id = ? AND outcome IS NULL", (release_id,)
+            ).fetchone()[0]
+            return "found" if remaining else self.schedule_retry(connection, release_id, reason, policy, now)
+
     def retry(self, release_ids: Iterable[int], now: float) -> int:
         ids = tuple(release_ids)
         return self.connection.execute(

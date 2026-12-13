@@ -7,12 +7,12 @@ from fakes import Clock, FakeGateway
 
 from slsk_search import service as service_module
 from slsk_search.config import Config
-from slsk_search.folders import FolderFile
+from slsk_search.folders import FolderCandidate, FolderFile
 from slsk_search.network import TransferStatus
 from slsk_search.releases import parse_release
 from slsk_search.service import Service
 from slsk_search.status import build_status
-from slsk_search.store import Store
+from slsk_search.store import RetryPolicy, Store
 
 QUERY = "Burial Kindred EP"
 
@@ -319,3 +319,32 @@ def test_source_that_has_started_sending_gets_the_full_stall_timeout(store, conf
     run(service.monitor())
 
     assert store.releases()[0].status == "downloading"
+
+
+def stored(username, path):
+    return FolderCandidate(username, path, (FolderFile(f"{path}\\01 Track.flac", 1000),), True, 0, 1)
+
+
+def test_stored_candidates_that_no_longer_match_are_skipped(store, config):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    outdated = stored("bob", "@@bob\\Burial\\Kindred EP Remixes")
+    store.record_search(1, [outdated, stored("alice", folder("alice"))], RetryPolicy((60,), 3), now=0)
+    service = make_service(store, config, FakeGateway(), Clock())
+
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert store.candidate(release.candidate_id).username == "alice"
+    assert [candidate.outcome for candidate in store.candidates(1)] == ["rejected", "active"]
+
+
+def test_release_searches_again_when_no_stored_candidate_still_matches(store, config):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    store.record_search(1, [stored("bob", "@@bob\\Burial\\Kindred EP Remixes")], RetryPolicy((60,), 3), now=0)
+    service = make_service(store, config, FakeGateway(), Clock())
+
+    assert run(service.start_downloads()) == 0
+
+    [release] = store.releases()
+    assert release.status == "pending"
+    assert release.last_error == "no longer matches"

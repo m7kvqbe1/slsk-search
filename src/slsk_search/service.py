@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import Config
-from .folders import FolderFile, rank_folders, single_format
+from .folders import FolderCandidate, FolderFile, matches_release, rank_folders, single_format
 from .network import Gateway, TransferStatus
 from .releases import UNSAFE_PATH_CHARACTERS, tokens
 from .store import Download, Release, RetryPolicy, Store, StoredCandidate, StoredFile
@@ -99,6 +99,11 @@ class Service:
 
         self.log(release.id, "started", f"{release.line}: {len(plan)} files from {candidate.username}")
 
+    @staticmethod
+    def still_matches(release: Release, candidate: StoredCandidate) -> bool:
+        found = FolderCandidate(candidate.username, candidate.folder, candidate.files, True, 0, 0)
+        return matches_release(release.spec, found)
+
     async def start_downloads(self) -> int:
         active = self.store.downloads()
         busy = {download.candidate.username for download in active}
@@ -112,6 +117,13 @@ class Service:
                 break
 
             release, candidate = choice
+
+            if not self.still_matches(release, candidate):
+                status = self.store.reject_candidate(candidate.id, "no longer matches", self.policy, self.clock())
+                next_step = "trying next source" if status == "found" else "searching again later"
+                self.log(release.id, "rejected", f"{release.line}: {candidate.folder} no longer matches, {next_step}")
+                continue
+
             await self.start(release, candidate)
             busy.add(candidate.username)
             started += 1
