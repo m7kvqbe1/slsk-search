@@ -21,6 +21,7 @@ uv run slsk add wanted.json      # a JSON list of releases (below)
 uv run slsk add eps.txt          # or one "Artist - Title" per line; # comments and blank lines are ignored
 uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes where it left off
 uv run slsk status               # progress summary (--json for agents)
+uv run slsk watch                # live dashboard in the terminal
 uv run slsk list --status given_up
 uv run slsk retry --given-up     # search again for everything that was given up
 uv run slsk skip 12 15           # stop looking for these releases
@@ -60,9 +61,22 @@ Logs go to `~/.slsk-search/logs/`.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
 - **Refusals:** every refusal from a peer is recorded with its reason, and `slsk status` sums up the last 7 days. Private messages from other users go into the activity log, since clients that block people who share nothing often say so by message.
 
-## Agents and the dashboard
+## Watching it run
 
-`.claude/skills/soulseek-downloads/SKILL.md` is the playbook for an agent supervising a long run: loading lists, keeping the service alive, triaging releases it can't find, and refreshing the live dashboard from `slsk dashboard-data`. The dashboard page's source is `dashboard/index.html`.
+```sh
+uv run slsk watch
+```
+
+A live dashboard in the terminal, refreshed every 2 seconds:
+- the service state, overall progress and releases finished per day
+- what's downloading now
+- tabs for releases that need attention, recently finished releases, refusals from peers and the activity log
+
+Keys 1–4 switch tabs, `r` refreshes and `q` quits. It only reads the database, so you can open and close it while the service runs.
+
+## Agents
+
+`.claude/skills/soulseek-downloads/SKILL.md` is the playbook for an agent supervising a long run: loading lists, keeping the service alive, triaging releases it can't find and reporting progress.
 
 ## Development
 

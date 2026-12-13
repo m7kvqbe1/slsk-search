@@ -1,6 +1,3 @@
-import json
-
-from slsk_search.cli import main
 from slsk_search.dashboard import snapshot
 from slsk_search.folders import FolderCandidate, FolderFile
 from slsk_search.releases import parse_release
@@ -66,21 +63,3 @@ def test_daily_counts_completions_by_utc_day(tmp_path):
 
     assert [row["completed"] for row in daily[-2:]] == [1, 1]
     assert [row["release"] for row in snapshot(store, NOW)["recent"]] == ["B - Two", "A - One"]
-
-
-def test_dashboard_data_command_writes_snapshot(tmp_path, monkeypatch):
-    monkeypatch.setenv("SLSK_HOME", str(tmp_path))
-    output = tmp_path / "snapshot.json"
-
-    assert main(["dashboard-data", "-o", str(output)]) == 0
-
-    assert set(json.loads(output.read_text())) == {
-        "generated_at",
-        "totals",
-        "active",
-        "problems",
-        "recent",
-        "daily",
-        "events",
-        "refusals",
-    }

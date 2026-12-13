@@ -15,7 +15,6 @@ from aioslsk.search.model import SearchResult
 from . import launchd
 from .config import Config, initialise_home, load_config, set_username
 from .credentials import MissingCredentialsError, resolve_credentials, store_password
-from .dashboard import snapshot
 from .matches import Criteria, rank, to_matches
 from .network import AioslskGateway, build_settings, connected_client, search_all, service_settings
 from .queries import read_queries
@@ -235,14 +234,6 @@ def search_command(args: Namespace, config: Config) -> int:
     return 0
 
 
-def dashboard_data_command(args: Namespace, config: Config) -> int:
-    data = snapshot(open_store(config), time.time())
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    print(args.output)
-    return 0
-
-
 def service_command(args: Namespace, config: Config) -> int:
     actions = {
         "install": lambda: {"installed": str(launchd.install(config.home, args.keep_awake))},
@@ -272,7 +263,6 @@ COMMANDS = {
     "run": run_command,
     "search": search_command,
     "service": service_command,
-    "dashboard-data": dashboard_data_command,
 }
 
 
