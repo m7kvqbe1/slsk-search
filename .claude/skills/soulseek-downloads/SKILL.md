@@ -42,7 +42,8 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 - A failed or stalled source (`stall_timeout`, default 1 h with no bytes) is dropped and the next candidate starts.
 - When no candidates are left, or none matched, the release goes back to `pending` with a backoff (1 h, 4 h, 12 h, then daily). In `status` these show as `problems` with `status: waiting`.
 - After `max_attempts` searches (default 8) it becomes `given_up`.
-- A folder only matches when every word of the line appears in its path, so stray words ("EP", "(Remastered)", label names) are the usual reason a release is never found.
+- A folder only matches when the title appears unbroken in the folder's own name and the artist in its path (short titles like `#4` and one-letter artists like `.g` must sit right next to each other; see the README). Stray words in the title, like "(Remastered)" or label names, are the usual reason a release is never found. `EP` and `LP` don't matter.
+- If a finished release turns out to be the wrong record, stop the service, tell the user, and don't delete anything in their music folder without asking.
 
 ## Starting a run
 

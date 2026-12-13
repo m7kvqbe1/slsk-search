@@ -1,6 +1,6 @@
 # slsk-search
 
-A long-running Soulseek downloader for a wanted list of releases. You give it `Artist - Title` lines. It searches for each one, picks the best complete folder, downloads it into a folder per release, moves on to another source when one fails or stalls, and searches again later for anything it couldn't find. It's built on [aioslsk](https://github.com/JurgenR/aioslsk), a Python implementation of the reverse-engineered Soulseek protocol.
+A long-running Soulseek downloader for a wanted list of releases. You give it a JSON list (or `Artist - Title` lines). It searches for each one, picks the best complete folder, downloads it into a folder per release, moves on to another source when one fails or stalls, and searches again later for anything it couldn't find. It's built on [aioslsk](https://github.com/JurgenR/aioslsk), a Python implementation of the reverse-engineered Soulseek protocol.
 
 Use it for material you're allowed to have: freely licensed releases, public-domain recordings or your own uploads.
 
@@ -33,18 +33,18 @@ A JSON list looks like this. `artist` and `title` are required; `year`, `label` 
 [{"artist": ".g", "title": "Chicken Coma", "year": 2012, "label": "Real Tone Records", "catno": "RTR 061"}]
 ```
 
-Discogs conventions are cleaned up: a `(2)` suffix or trailing `*` on the artist is dropped, and `catno: "none"` or `year: 0` count as missing. Invalid items are listed by position and skipped; the rest are still added. Releases already on the list are ignored, so re-adding an updated file is safe.
+Discogs conventions are cleaned up: a `(2)` suffix or trailing `*` on the artist is dropped, and `catno: "none"` or `year: 0` count as missing. Invalid items, including ones with nothing searchable (such as `##### - #####`), are listed by position and skipped; the rest are still added. Releases already on the list are ignored, so re-adding an updated file is safe.
 
 To keep it going across logouts and reboots:
 
 ```sh
 uv run slsk service install --keep-awake   # launchd agent; --keep-awake stops the Mac sleeping on mains power
 uv run slsk service status
-uv run slsk service restart
-uv run slsk service uninstall
+uv run slsk service restart                # e.g. after pulling new code
+uv run slsk service uninstall              # stops it; shutting down cleanly takes a few seconds
 ```
 
-Logs go to `~/.slsk-search/logs/`.
+Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 5 MB with 5 kept. aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets errors and crashes.
 
 ### One-off searches
 
@@ -52,11 +52,14 @@ Logs go to `~/.slsk-search/logs/`.
 
 ## How it decides
 
-- **Matching:** a folder only counts if every word of the release line appears in its path, and only audio files are fetched. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
+- **Matching:** a folder only counts if the title appears as one unbroken run of words in the folder's own name (`EP`/`LP` are optional on both sides) and the artist appears in its path. Dotted initials are joined, so `B.G.` reads as `bg` and `F.T.N.W.O.` as `ftnwo`. Short names are held to more:
+  - a title made only of numbers or single letters, like `#4` or `005`, must start the folder name with the artist (`.g - #4`, `[2014] .g - #4`) or be the whole folder name (`.g\#4`)
+  - a one-letter artist, like `.g`, must start the folder name with the title or be the parent folder's whole name (`(.G)\Chicken Coma`)
+- **Whole folders:** only audio files are fetched, in a single format per folder. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
 - **Ranking:** users with a free upload slot come first, then your `formats` order, then more tracks, then lossless before lossy, then higher bitrate, then shorter queue, then faster speed.
 - **Downloads:** up to `max_active_releases` (5) download at once, never two from the same user.
 - **Failures:** a source that fails, or sends nothing for `stall_timeout` (1 hour), is dropped along with its partial files, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
-- **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way.
+- **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way. A list of 1,000 releases takes about 14 hours to search once.
 - **Restarts:** unfinished files resume from where they stopped.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
 - **Refusals:** every refusal from a peer is recorded with its reason, and `slsk status` sums up the last 7 days. Private messages from other users go into the activity log, since clients that block people who share nothing often say so by message.
