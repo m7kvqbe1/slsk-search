@@ -270,3 +270,19 @@ def test_heartbeat_keeps_beating_while_slow_listings_start_downloads(store, conf
     run(service.start_downloads())
 
     assert store.meta("service")["heartbeat_at"] == clock.now
+
+
+def test_restart_only_forgives_the_downtime_when_timing_stalls(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+    started = store.releases()[0].progress_at
+    store.set_meta("service", {"stopped_at": started + 100})
+    clock.now = started + 1000
+    stop = asyncio.Event()
+    stop.set()
+
+    run(make_service(store, config, gateway, clock).run(stop, "me"))
+
+    assert store.releases()[0].progress_at == started + 900

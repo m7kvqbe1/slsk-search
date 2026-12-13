@@ -255,14 +255,21 @@ class Service:
 
             await wait(stop, MONITOR_INTERVAL)
 
+    def downtime(self) -> float:
+        previous = self.store.meta("service") or {}
+        last_seen = previous.get("heartbeat_at") or previous.get("stopped_at")
+        return max(0.0, self.clock() - last_seen) if last_seen else 0.0
+
     async def run(self, stop: asyncio.Event, username: str, until_done: bool = False) -> None:
         self.username = username
-        self.store.reset_progress_clocks(self.clock())
+        self.store.shift_progress_clocks(self.downtime())
         self.log(None, "service", f"started as {username}")
         try:
             async with asyncio.TaskGroup() as group:
                 group.create_task(self.search_loop(stop))
                 group.create_task(self.download_loop(stop, until_done))
         finally:
-            self.store.set_meta("service", {**(self.store.meta("service") or {}), "heartbeat_at": None})
+            self.store.set_meta(
+                "service", {**(self.store.meta("service") or {}), "heartbeat_at": None, "stopped_at": self.clock()}
+            )
             self.log(None, "service", "stopped")
