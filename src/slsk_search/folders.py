@@ -20,6 +20,7 @@ OPTIONAL_WORDS = frozenset({"ep", "lp"})
 SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs"})
 LIVE_WORDS = frozenset({"live", "alive"})
+COLLECTION_WORDS = frozenset({"bundle", "discography"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -185,9 +186,10 @@ def is_derivative(name: list[str], title: list[str]) -> bool:
     preceding = name[start - 1] if start else None
     sequel = preceding == "more" or (following in SEQUEL_NUMERALS and following not in title)
     alias = preceding == "aka"
-    remixed = bool(set(name) & REMIX_WORDS) and not set(title) & REMIX_WORDS
-    live = bool(set(name) & LIVE_WORDS) and not set(title) & LIVE_WORDS
-    return sequel or alias or remixed or live
+    marked = any(
+        set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
+    )
+    return sequel or alias or marked
 
 
 def core(found: list[str]) -> list[str]:

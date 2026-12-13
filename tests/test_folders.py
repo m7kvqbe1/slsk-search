@@ -191,6 +191,13 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Letta Mbulu - Letta", "@@x\\dl-0cz\\letta mbulu - letta mbulu sings - 1967", False),
         ("Letta Mbulu - Letta", "@@x\\Letta Mbulu\\Letta Mbulu - Letta (1970)", True),
         ("Letta Mbulu - Letta", "@@x\\Letta Mbulu\\1970 - Letta", True),
+        ("Mark Farina - Mushroom Jazz", "@@x\\!!unsorted\\Mark Farina - (2013) Mushroom Jazz Bundle - MP3-V0", False),
+        (
+            "Mark Farina - Mushroom Jazz",
+            "@@x\\Mark Farina\\Mark Farina - Discography\\Mushroom Jazz Discography",
+            False,
+        ),
+        ("Mark Farina - Mushroom Jazz", "@@x\\Mark Farina\\Mark Farina - Mushroom Jazz (1997)", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
