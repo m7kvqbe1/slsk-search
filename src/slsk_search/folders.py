@@ -18,6 +18,9 @@ LEADING_TAGS = re.compile(r"^(?:\s*(?:\[[^\]]*\]|\{[^}]*\}))*")
 OPTIONAL_WORDS = frozenset({"ep", "lp"})
 SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs"})
+SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
+SEGMENT = re.compile(r"[-–—()\[\]{}+]")
+LEADING_ARTICLES = frozenset({"the", "a"})
 ROMAN_NUMERALS = {
     "i": "1",
     "ii": "2",
@@ -158,9 +161,20 @@ def without_run(haystack: list[str], needle: list[str]) -> list[str]:
     return haystack if start is None or not needle else haystack[:start] + haystack[start + len(needle) :]
 
 
+def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
+    def opened(found: list[str]) -> bool:
+        found = after_numbers(found)
+        found = found[1:] if found[:1] and found[0] in LEADING_ARTICLES else found
+        return found[: len(title)] == title
+
+    segments = [core(words(segment)) for segment in SEGMENT.split(name)]
+    return any(opened(found) or (found[: len(artist)] == artist and opened(found[len(artist) :])) for found in segments)
+
+
 def is_derivative(name: list[str], title: list[str]) -> bool:
     start = run_start(name, title)
-    sequel = bool(start) and name[start - 1] == "more"
+    following = name[start + len(title)] if start is not None and start + len(title) < len(name) else None
+    sequel = (bool(start) and name[start - 1] == "more") or (following in SEQUEL_NUMERALS and following not in title)
     remixed = bool(set(name) & REMIX_WORDS) and not set(title) & REMIX_WORDS
     return sequel or remixed
 
@@ -202,7 +216,8 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
         return together or (alone and artist_present(artist, candidate))
 
     searched = without_run(name, artist) if set(title) <= set(artist) else name
-    found = alone or has_run(searched, title)
+    placed = len(title) > 1 or opens_segment(main_part(own_name(candidate.folder)), title, artist)
+    found = alone or (has_run(searched, title) and placed)
     return together or (found and artist_present(artist, candidate))
 
 
