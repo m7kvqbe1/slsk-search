@@ -60,6 +60,7 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
   - a folder of remixes (`Remix`, `Remixes`, `RMX`) only counts when the title mentions remixes too, and `More` just before the title marks a sequel, so `Music For Films` doesn't take `More Music for Films`
   - a one-word title must open one of the folder name's parts (split at dashes and brackets), after any numbers, the artist's name or a leading `The`, so `Girl` doesn't take `You Go Girl`. A Roman numeral straight after the title marks a sequel, so `Lifetrax` doesn't take `Lifetrax II`
   - a volume or part number in the folder name (`Vol.2`, `Pt 1`, `Part II`) must also be in the title, so `Pepper Exchange EP` doesn't take `Pepper Exchange Vol.2`
+  - every stored candidate is checked again just before it's downloaded, so a tightened rule also applies to folders found earlier
 - **Whole folders:** only audio files are fetched, in a single format per folder. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
 - **Ranking:** users with a free upload slot come first, then your `formats` order, then more tracks, then lossless before lossy, then higher bitrate, then shorter queue, then faster speed.
 - **Downloads:** up to `max_active_releases` (20) releases are in flight at once, never two from the same user. Most of them sit in a user's upload queue; they download whenever that user frees a slot, as with any Soulseek client.
