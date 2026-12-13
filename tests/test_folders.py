@@ -210,6 +210,18 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Kerrier District - Kerrier District", "@@x\\Kerrier District\\Kerrier District 1", True),
         (".g - Chicken Coma", "@@x\\(.G)\\Chicken Coma_2", True),
         ("Moodymann - Moodymann", "@@x\\Moodymann - Moodymann Collection (2006) [FLAC]", False),
+        (
+            "Patrice Rushen - Haven't You Heard",
+            "@@x\\albums\\Patrice Rushen – Haven't You Heard; The Best Of (Rhino Entertainment Company)",
+            False,
+        ),
+        (
+            "Patrice Rushen - Haven't You Heard",
+            "@@x\\Patrice Rushen\\Haven’t You Heard - The Best of Patrice Rushen (1996)",
+            False,
+        ),
+        ("Patrice Rushen - Haven't You Heard", "@@x\\Patrice Rushen - Haven't You Heard (1979)", True),
+        ("Foo - The Best Of Foo", "@@x\\Foo - The Best Of Foo (2001)", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
