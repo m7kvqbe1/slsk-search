@@ -17,6 +17,7 @@ TAG = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
 LEADING_TAGS = re.compile(r"^(?:\s*(?:\[[^\]]*\]|\{[^}]*\}))*")
 OPTIONAL_WORDS = frozenset({"ep", "lp"})
 SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
+REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs"})
 ROMAN_NUMERALS = {
     "i": "1",
     "ii": "2",
@@ -145,12 +146,23 @@ def series_numbers(found: list[str]) -> set[str]:
     return {ROMAN_NUMERALS.get(number, number) for marker, number in pairwise(found) if marker in SERIES_MARKERS}
 
 
-def without_run(haystack: list[str], needle: list[str]) -> list[str]:
-    start = next(
+def run_start(haystack: list[str], needle: list[str]) -> int | None:
+    return next(
         (index for index in range(len(haystack) - len(needle) + 1) if haystack[index : index + len(needle)] == needle),
         None,
     )
+
+
+def without_run(haystack: list[str], needle: list[str]) -> list[str]:
+    start = run_start(haystack, needle)
     return haystack if start is None or not needle else haystack[:start] + haystack[start + len(needle) :]
+
+
+def is_derivative(name: list[str], title: list[str]) -> bool:
+    start = run_start(name, title)
+    sequel = bool(start) and name[start - 1] == "more"
+    remixed = bool(set(name) & REMIX_WORDS) and not set(title) & REMIX_WORDS
+    return sequel or remixed
 
 
 def core(found: list[str]) -> list[str]:
@@ -183,7 +195,7 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     together = after_numbers(name)[: len(artist + title)] == artist + title
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
 
-    if not series_numbers(name) <= series_numbers(title):
+    if not series_numbers(name) <= series_numbers(title) or is_derivative(name, title):
         return False
 
     if is_weak(title):
