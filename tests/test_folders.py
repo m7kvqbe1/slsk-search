@@ -150,6 +150,20 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Andrés - Andrés", "@@x\\ADD NEXT TO ITUNES\\Andrés - II", False),
         ("Andrés - Andrés", "@@x\\Music\\Andrés - Andrés (2003)", True),
         ("Andrés - Andrés", "@@x\\Music\\Andrés\\Andrés", True),
+        ("Gesloten Cirkel - Gesloten Cirkel", "@@x\\media\\Gesloten Cirkel", False),
+        ("Gesloten Cirkel - Gesloten Cirkel", "@@x\\complete\\Gesloten Cirkel [Submit X] [FLAC] [CodeTempest]", False),
+        (
+            "Gesloten Cirkel - Gesloten Cirkel",
+            "@@x\\Murder Capital\\[M-009] Gesloten Cirkel - Gesloten Cirkel (12'') [2009] V2",
+            True,
+        ),
+        ("Edge Of Motion - Edge Of Motion", "@@x\\Djax\\[DJAX-UP-135] Edge Of Motion - Edge Of Motion - 1992", True),
+        (
+            "Edge Of Motion - Edge Of Motion",
+            "@@x\\Edge Of Motion\\Edge Of Motion-The Nest-(Edge Of Motion)-16BIT-WEB-FLAC-2018-SLSK",
+            False,
+        ),
+        ("Cody Currie - Cody Currie EP", "@@x\\mp3\\Cody Currie - Cody Currie EP", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",

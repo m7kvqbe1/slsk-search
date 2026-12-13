@@ -156,11 +156,6 @@ def run_start(haystack: list[str], needle: list[str]) -> int | None:
     )
 
 
-def without_run(haystack: list[str], needle: list[str]) -> list[str]:
-    start = run_start(haystack, needle)
-    return haystack if start is None or not needle else haystack[:start] + haystack[start + len(needle) :]
-
-
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
     def opened(found: list[str]) -> bool:
         found = after_numbers(found)
@@ -215,9 +210,11 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     if is_weak(title):
         return together or (alone and artist_present(artist, candidate))
 
-    searched = without_run(name, artist) if set(title) <= set(artist) else name
+    if set(title) <= set(artist):
+        return has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
+
     placed = len(title) > 1 or opens_segment(main_part(own_name(candidate.folder)), title, artist)
-    found = alone or (has_run(searched, title) and placed)
+    found = alone or (has_run(name, title) and placed)
     return together or (found and artist_present(artist, candidate))
 
 
