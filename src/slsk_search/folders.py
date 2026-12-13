@@ -158,14 +158,25 @@ def run_start(haystack: list[str], needle: list[str]) -> int | None:
     )
 
 
+def starts_with_artist_then_title(name: list[str], artist: list[str], title: list[str]) -> bool:
+    opening = after_numbers(name)
+
+    if opening[: len(artist)] != artist:
+        return False
+
+    rest = opening[len(artist) :]
+    repeated = title != artist and rest[: len(artist)] == artist
+    return (rest[len(artist) :] if repeated else rest)[: len(title)] == title
+
+
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
     def opened(found: list[str]) -> bool:
         found = after_numbers(found)
         found = found[1:] if found[:1] and found[0] in LEADING_ARTICLES else found
         return found[: len(title)] == title
 
-    segments = [core(words(segment)) for segment in SEGMENT.split(name)]
-    return any(opened(found) or (found[: len(artist)] == artist and opened(found[len(artist) :])) for found in segments)
+    segments = [after_numbers(core(words(segment))) for segment in SEGMENT.split(name)]
+    return any(opened(found[len(artist) :]) if found[: len(artist)] == artist else opened(found) for found in segments)
 
 
 def is_derivative(name: list[str], title: list[str]) -> bool:
@@ -206,7 +217,7 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     artist = words(release.artist)
     title = core(words(main_part(release.title)))
     name = core(words(main_part(own_name(candidate.folder))))
-    together = after_numbers(name)[: len(artist + title)] == artist + title
+    together = starts_with_artist_then_title(name, artist, title)
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
 
     if not series_numbers(name) <= series_numbers(title) or is_derivative(name, title):
@@ -215,7 +226,7 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     if is_weak(title):
         return together or (alone and artist_present(artist, candidate))
 
-    if set(title) <= set(artist):
+    if title == artist:
         return has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
 
     placed = len(title) > 1 or opens_segment(main_part(own_name(candidate.folder)), title, artist)

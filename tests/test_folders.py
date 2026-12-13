@@ -188,6 +188,9 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Daft Punk - Alive 2007", "@@x\\Daft Punk - Alive 2007", True),
         ("Jesper Dahlbäck - The Persuader", "@@x\\new_music\\Jesper Dahlbäck aka The Persuader - Skargard", False),
         ("Jesper Dahlbäck - The Persuader", "@@x\\Jesper Dahlbäck - The Persuader (1997)", True),
+        ("Letta Mbulu - Letta", "@@x\\dl-0cz\\letta mbulu - letta mbulu sings - 1967", False),
+        ("Letta Mbulu - Letta", "@@x\\Letta Mbulu\\Letta Mbulu - Letta (1970)", True),
+        ("Letta Mbulu - Letta", "@@x\\Letta Mbulu\\1970 - Letta", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
