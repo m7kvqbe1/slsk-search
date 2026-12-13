@@ -365,3 +365,24 @@ def test_download_that_no_longer_matches_is_dropped(store, config):
     [release] = store.releases()
     assert release.status == "found"
     assert [candidate.outcome for candidate in store.candidates(1)] == ["failed", None]
+
+
+def test_failed_source_also_skips_that_users_other_copies(store, config):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    copies = [
+        stored("bob", folder("bob")),
+        stored("bob", "@@bob\\backup\\Burial - Kindred EP"),
+        stored("alice", folder("alice")),
+    ]
+    store.record_search(1, copies, RetryPolicy((60,), 3), now=0)
+    clock = Clock()
+    service = make_service(store, config, FakeGateway(), clock)
+    run(service.start_downloads())
+
+    clock.now += 60
+    run(service.monitor())
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert store.candidate(release.candidate_id).username == "alice"
+    assert [candidate.outcome for candidate in store.candidates(1)] == ["failed", "failed", "active"]

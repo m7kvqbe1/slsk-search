@@ -425,9 +425,10 @@ class Store:
     def fail_download(self, release_id: int, reason: str, policy: RetryPolicy, now: float) -> str:
         with self.transaction() as connection:
             connection.execute(
-                "UPDATE candidates SET outcome = 'failed', outcome_reason = ? "
-                "WHERE id = (SELECT candidate_id FROM releases WHERE id = ?)",
-                (reason, release_id),
+                "UPDATE candidates SET outcome = 'failed', outcome_reason = ? WHERE release_id = ? "
+                "AND username = (SELECT c.username FROM candidates c JOIN releases r ON r.candidate_id = c.id "
+                "WHERE r.id = ?) AND (outcome IS NULL OR id = (SELECT candidate_id FROM releases WHERE id = ?))",
+                (reason, release_id, release_id, release_id),
             )
             remaining = connection.execute(
                 "SELECT COUNT(*) FROM candidates WHERE release_id = ? AND outcome IS NULL", (release_id,)
