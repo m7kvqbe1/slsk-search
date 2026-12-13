@@ -52,7 +52,7 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
 
 ## How it decides
 
-- **Matching:** a folder only counts if the title appears as one unbroken run of words in the folder's own name (`EP`/`LP` are optional on both sides) and the artist appears in its path. Dotted initials are joined, so `B.G.` reads as `bg` and `F.T.N.W.O.` as `ftnwo`. Short names are held to more:
+- **Matching:** a folder only counts if the title appears as one unbroken run of words in the folder's own name (`EP`/`LP` are optional on both sides) and the artist appears in its path. Dotted initials are joined, so `B.G.` reads as `bg` and `F.T.N.W.O.` as `ftnwo`, and accents are ignored, so `Agnès` matches `agnes`. Short names are held to more:
   - a title made only of numbers or single letters, like `#4` or `005`, must start the folder name with the artist (`.g - #4`, `[2014] .g - #4`) or be the whole folder name (`.g\#4`)
   - a one-letter artist, like `.g`, must start the folder name with the title or be the parent folder's whole name (`(.G)\Chicken Coma`)
 - **Whole folders:** only audio files are fetched, in a single format per folder. Before queuing, it asks the peer for the folder's full contents, so the whole release arrives rather than just the tracks that matched the search.
