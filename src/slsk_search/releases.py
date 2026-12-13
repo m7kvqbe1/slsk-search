@@ -12,6 +12,9 @@ class ReleaseSpec:
     line: str
     artist: str
     title: str
+    year: int | None = None
+    label: str | None = None
+    catno: str | None = None
 
     @property
     def query(self) -> str:

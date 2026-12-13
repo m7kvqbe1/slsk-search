@@ -1,7 +1,9 @@
+import sqlite3
+
 import pytest
 
 from slsk_search.folders import FolderCandidate, FolderFile
-from slsk_search.releases import parse_release
+from slsk_search.releases import ReleaseSpec, parse_release
 from slsk_search.store import RetryPolicy, Store
 
 POLICY = RetryPolicy(backoff=(60, 600), max_attempts=3)
@@ -161,3 +163,31 @@ def test_refusals_are_grouped_by_reason_within_the_window(store):
         {"reason": "Banned", "count": 3, "users": 2},
         {"reason": "Too many files", "count": 1, "users": 1},
     ]
+
+
+def test_add_keeps_release_metadata(store):
+    store.add([ReleaseSpec(".g - Chicken Coma", ".g", "Chicken Coma", 2012, "Real Tone Records", "RTR 061")], now=0)
+
+    [release] = store.releases()
+
+    assert (release.year, release.label, release.catno) == (2012, "Real Tone Records", "RTR 061")
+    assert release.spec.catno == "RTR 061"
+
+
+def test_opening_an_older_database_adds_the_metadata_columns(tmp_path):
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "CREATE TABLE releases (id INTEGER PRIMARY KEY, line TEXT NOT NULL UNIQUE, artist TEXT NOT NULL, "
+            "title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, "
+            "next_attempt_at REAL NOT NULL DEFAULT 0, last_error TEXT, candidate_id INTEGER, progress_at REAL, "
+            "created_at REAL NOT NULL, updated_at REAL NOT NULL, completed_at REAL)"
+        )
+        connection.execute(
+            "INSERT INTO releases (line, artist, title, created_at, updated_at) VALUES ('A - B', 'A', 'B', 0, 0)"
+        )
+    connection.close()
+
+    [release] = Store(path).releases()
+
+    assert (release.line, release.year, release.label, release.catno) == ("A - B", None, None, None)

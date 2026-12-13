@@ -8,6 +8,7 @@ from pathlib import Path
 from .folders import FolderCandidate, FolderFile
 from .releases import ReleaseSpec
 
+METADATA_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT"}
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
 SCHEMA = """
@@ -24,7 +25,10 @@ CREATE TABLE IF NOT EXISTS releases (
     progress_at REAL,
     created_at REAL NOT NULL,
     updated_at REAL NOT NULL,
-    completed_at REAL
+    completed_at REAL,
+    year INTEGER,
+    label TEXT,
+    catno TEXT
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -90,10 +94,13 @@ class Release:
     created_at: float
     updated_at: float
     completed_at: float | None
+    year: int | None
+    label: str | None
+    catno: str | None
 
     @property
     def spec(self) -> ReleaseSpec:
-        return ReleaseSpec(self.line, self.artist, self.title)
+        return ReleaseSpec(self.line, self.artist, self.title, self.year, self.label, self.catno)
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,7 +190,18 @@ class Store:
         self.connection = sqlite3.connect(path, timeout=30, isolation_level=None)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA journal_mode = WAL")
+        self.add_missing_columns()
         self.connection.executescript(SCHEMA)
+
+    def add_missing_columns(self) -> None:
+        existing = {row["name"] for row in self.connection.execute("PRAGMA table_info(releases)")}
+
+        if not existing:
+            return
+
+        for name, kind in METADATA_COLUMNS.items():
+            if name not in existing:
+                self.connection.execute(f"ALTER TABLE releases ADD COLUMN {name} {kind}")
 
     def close(self) -> None:
         self.connection.close()
@@ -234,8 +252,9 @@ class Store:
         with self.transaction() as connection:
             added = [
                 connection.execute(
-                    "INSERT OR IGNORE INTO releases (line, artist, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-                    (spec.line, spec.artist, spec.title, now, now),
+                    "INSERT OR IGNORE INTO releases (line, artist, title, year, label, catno, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (spec.line, spec.artist, spec.title, spec.year, spec.label, spec.catno, now, now),
                 ).rowcount
                 for spec in specs
             ]
