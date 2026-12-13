@@ -1,7 +1,7 @@
 import pytest
 from factories import file_data, search_result
 
-from slsk_search.folders import rank_folders, split_remote_path
+from slsk_search.folders import FolderFile, rank_folders, single_format, split_remote_path
 from slsk_search.releases import parse_release
 
 RELEASE = parse_release("Burial - Kindred EP")
@@ -302,3 +302,61 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
 
     assert {file.extension for file in candidate.files} == {extension}
     assert candidate.tracks == 2
+
+
+@pytest.mark.parametrize(
+    ("folder", "names", "expected"),
+    [
+        (
+            "@@x\\Nils Frahm\\2013 - Spaces",
+            [("01. An Aborted Beginning.flac", 8), ("Nils Frahm - Spaces - 01 - An Aborted Beginning.flac", 7)],
+            ["01. An Aborted Beginning.flac"],
+        ),
+        (
+            "@@x\\Rrose\\Merchant Of Salt",
+            [("02 Waterfall 1.aif", 73), ("02 Waterfall.aif", 73)],
+            ["02 Waterfall.aif"],
+        ),
+        (
+            "@@x\\Round Two\\New Day",
+            [("01 New Day (Club Vocal Mix) 1.mp3", 10), ("01 New Day (Club Vocal Mix).mp3", 17)],
+            ["01 New Day (Club Vocal Mix).mp3"],
+        ),
+        (
+            "@@x\\Zombie",
+            [("01. Zombie (1).mp3", 28), ("01. Zombie.mp3", 28), ("02. Zombie.mp3", 9)],
+            ["01. Zombie.mp3", "02. Zombie.mp3"],
+        ),
+        (
+            "@@x\\Moomin\\time circle",
+            [("01 - time circle.2.flac", 76), ("01 - time circle.flac", 76)],
+            ["01 - time circle.flac"],
+        ),
+        (
+            "@@x\\Nitejams 01",
+            [("01 Untitled.flac", 30), ("02 Untitled.flac", 30)],
+            ["01 Untitled.flac", "02 Untitled.flac"],
+        ),
+        (
+            "@@x\\Amorf\\Blending light",
+            [
+                ("E1 - Amorf - Curiosity Step MASTER 2444.flac", 99),
+                ("F1 - Amorf - Blending Light MASTER 2444.flac", 96),
+            ],
+            ["E1 - Amorf - Curiosity Step MASTER 2444.flac", "F1 - Amorf - Blending Light MASTER 2444.flac"],
+        ),
+        (
+            "@@x\\Radio Slave\\[2009] Sex Trax EP",
+            [("Ego Trippin - 9A - 126.aif", 68), ("Ego Trippin_PN - 9A - 126.aif", 68)],
+            ["Ego Trippin - 9A - 126.aif", "Ego Trippin_PN - 9A - 126.aif"],
+        ),
+        (
+            "@@x\\Shed\\Shot Selection",
+            [("selection_one.mp3", 16), ("selection_two.mp3", 16)],
+            ["selection_one.mp3", "selection_two.mp3"],
+        ),
+    ],
+)
+def test_duplicate_copies_of_a_track_are_fetched_once(folder, names, expected):
+    files = [FolderFile(f"{folder}\\{name}", size * 1024**2) for name, size in names]
+    assert [file.name for file in single_format(files)] == expected

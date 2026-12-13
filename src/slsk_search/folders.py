@@ -42,6 +42,8 @@ ROMAN_NUMERALS = {
     "x": "10",
 }
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
+TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{1,2}")
+COPY_MARKER = re.compile(r"\d|copy")
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +113,29 @@ def single_format(files: Iterable[FolderFile], formats: tuple[str, ...] = ()) ->
             -counts[extension],
         ),
     )
-    return [file for file in audio if file.extension == chosen]
+    return distinct_tracks([file for file in audio if file.extension == chosen])
+
+
+def track_key(file: FolderFile) -> tuple[str, tuple[str, ...]] | None:
+    found = words(file.name.rsplit(".", 1)[0])
+    start = next((index for index, word in enumerate(found) if TRACK_POSITION.fullmatch(word)), None)
+
+    if start is None or not set(found[:start]) <= set(words(split_remote_path(file.remote_path)[0])):
+        return None
+
+    rest = found[start + 1 :]
+    title = rest[:-1] if len(rest) > 1 and COPY_MARKER.fullmatch(rest[-1]) else rest
+    return (found[start], tuple(title)) if title else None
+
+
+def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
+    copies: dict[tuple[str, tuple[str, ...]] | str, list[FolderFile]] = defaultdict(list)
+
+    for file in files:
+        copies[track_key(file) or file.name].append(file)
+
+    kept = {max(group, key=lambda file: (file.size, -len(file.name))) for group in copies.values()}
+    return [file for file in files if file in kept]
 
 
 def to_folder_file(item: FileData) -> FolderFile:
