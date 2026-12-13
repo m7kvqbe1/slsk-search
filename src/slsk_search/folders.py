@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import partial
+from itertools import pairwise
 
 from aioslsk.protocol.primitives import AttributeKey, FileData
 from aioslsk.search.model import SearchResult
@@ -13,6 +14,19 @@ from .releases import ReleaseSpec, tokens, words
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
 OPTIONAL_WORDS = frozenset({"ep", "lp"})
+SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
+ROMAN_NUMERALS = {
+    "i": "1",
+    "ii": "2",
+    "iii": "3",
+    "iv": "4",
+    "v": "5",
+    "vi": "6",
+    "vii": "7",
+    "viii": "8",
+    "ix": "9",
+    "x": "10",
+}
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 
 
@@ -116,7 +130,19 @@ def own_name(folder: str) -> str:
 
 
 def is_weak(found: list[str]) -> bool:
-    return all(word.isdigit() or len(word) == 1 for word in found)
+    return all(word.isdigit() or len(word) <= 2 or word in ROMAN_NUMERALS for word in found)
+
+
+def series_numbers(found: list[str]) -> set[str]:
+    return {ROMAN_NUMERALS.get(number, number) for marker, number in pairwise(found) if marker in SERIES_MARKERS}
+
+
+def without_run(haystack: list[str], needle: list[str]) -> list[str]:
+    start = next(
+        (index for index in range(len(haystack) - len(needle) + 1) if haystack[index : index + len(needle)] == needle),
+        None,
+    )
+    return haystack if start is None or not needle else haystack[:start] + haystack[start + len(needle) :]
 
 
 def core(found: list[str]) -> list[str]:
@@ -147,12 +173,17 @@ def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     title = core(words(release.title))
     name = core(words(own_name(candidate.folder)))
     together = after_numbers(name)[: len(artist + title)] == artist + title
+    alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
+
+    if not series_numbers(name) <= series_numbers(title):
+        return False
 
     if is_weak(title):
-        alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
         return together or (alone and artist_present(artist, candidate))
 
-    return together or (has_run(name, title) and artist_present(artist, candidate))
+    searched = without_run(name, artist) if set(title) <= set(artist) else name
+    found = alone or has_run(searched, title)
+    return together or (found and artist_present(artist, candidate))
 
 
 def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCandidate) -> bool:

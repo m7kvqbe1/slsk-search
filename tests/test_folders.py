@@ -145,6 +145,21 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         ("Burial - Kindred EP", "@@x\\Burial\\EP Collection - Kindred", True),
         ("Burial - Rival Dealer", "@@x\\Burial\\Dealer Rival", False),
         ("Agnès - Jedi House EP", "@@x\\complete\\agnes-jedi_house_ep-(vit015)-web-2013-cbr", True),
+        ("Andrés - II", "@@x\\Mac Dre\\Mac Dre & Andre Nickatina - Tales Of II Andres", False),
+        ("Andrés - II", "@@x\\ADD NEXT TO ITUNES\\Andrés - II", True),
+        ("Andrés - Andrés", "@@x\\ADD NEXT TO ITUNES\\Andrés - II", False),
+        ("Andrés - Andrés", "@@x\\Music\\Andrés - Andrés (2003)", True),
+        ("Andrés - Andrés", "@@x\\Music\\Andrés\\Andrés", True),
+        ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
+        ("Anton Zap - Pepper Exchange EP", "@@x\\Anton Zap\\Pepper Exchange Vol.2", False),
+        ("Anton Zap - Pepper Exchange EP", "@@x\\Anton Zap\\Pepper Exchange EP [2011]", True),
+        ("Anthony Child - Maui Jungle Vol 1", "@@x\\Anthony Child\\Maui Jungle Vol. 1", True),
+        ("Anthony Child - Maui Jungle Vol 1", "@@x\\Anthony Child\\Maui Jungle Volume 2", False),
+        (
+            "6th Borough Project - One Night In The Borough Pt/1",
+            "@@x\\DOG16_6th_Borough_Project-One_Night_In_The_Borough_Pt_1",
+            True,
+        ),
     ],
 )
 def test_matching_against_real_world_folder_names(line, folder, matches):
