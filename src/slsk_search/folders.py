@@ -13,6 +13,8 @@ from .releases import ReleaseSpec, tokens, words
 
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
+TAG = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
+LEADING_TAGS = re.compile(r"^(?:\s*(?:\[[^\]]*\]|\{[^}]*\}))*")
 OPTIONAL_WORDS = frozenset({"ep", "lp"})
 SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 ROMAN_NUMERALS = {
@@ -129,6 +131,12 @@ def own_name(folder: str) -> str:
     return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
 
 
+def main_part(text: str) -> str:
+    leading = LEADING_TAGS.match(text).group()
+    rest = TAG.sub(" ", text[len(leading) :])
+    return leading + rest if rest.strip(" -_.") else text
+
+
 def is_weak(found: list[str]) -> bool:
     return all(word.isdigit() or len(word) <= 2 or word in ROMAN_NUMERALS for word in found)
 
@@ -170,8 +178,8 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     artist = words(release.artist)
-    title = core(words(release.title))
-    name = core(words(own_name(candidate.folder)))
+    title = core(words(main_part(release.title)))
+    name = core(words(main_part(own_name(candidate.folder))))
     together = after_numbers(name)[: len(artist + title)] == artist + title
     alone = name[: len(title)] == title and all(NUMBER_OR_DISC.fullmatch(word) for word in name[len(title) :])
 
