@@ -126,6 +126,19 @@
     </section>
   </div>
 
+  <section class="sd-card" id="refusals-card" data-embeddable>
+    <h2>Refused by peers</h2>
+    <p class="sd-card-note">Last 7 days, grouped by the reason the peer gave. Reasons about sharing, leeching or bans mean some users won't upload to us.</p>
+    <div class="sd-table-wrap">
+      <table class="sd-table" data-source="refusals" data-row-key="reason">
+        <thead><tr><th data-field="reason">Reason</th><th data-field="count" class="is-num">Refusals</th><th data-field="users" class="is-num">Users</th></tr></thead>
+        <tbody data-draw="rows" data-table="refusals"></tbody>
+      </table>
+    </div>
+    <p class="sd-note" data-note="refusals-empty" hidden>No peer has refused us in the last 7 days.</p>
+    <p class="sd-note is-error" data-note="refusals-error" hidden>This list didn't load. Open Sources to see why.</p>
+  </section>
+
   <section class="sd-card" id="activity-card" data-embeddable>
     <h2>Activity</h2>
     <p class="sd-card-note">The downloader's latest log entries, newest first</p>
@@ -147,6 +160,7 @@
   dash.loader('recent', { description: 'Reads the "recent" section of the downloader status snapshot.', fn: ({ answer }) => answer.recent });
   dash.loader('daily', { description: 'Reads the "daily" section of the downloader status snapshot.', fn: ({ answer }) => answer.daily });
   dash.loader('events', { description: 'Reads the "events" section of the downloader status snapshot.', fn: ({ answer }) => answer.events });
+  dash.loader('refusals', { description: 'Reads the "refusals" section of the downloader status snapshot.', fn: ({ answer }) => answer.refusals ?? [] });
 
   dash.calc('progress', {
     title: 'Share downloaded',
@@ -249,6 +263,11 @@
       { field: 'release', className: 'is-release' },
       { field: 'completed_at', className: 'sd-time', format: (v) => window.sdFormat.when(v) },
     ],
+    refusals: [
+      { field: 'reason', className: 'is-release' },
+      { field: 'count', className: 'is-num' },
+      { field: 'users', className: 'is-num' },
+    ],
     events: [
       { field: 'at', className: 'sd-time', format: (v) => window.sdFormat.when(v) },
       { field: 'kind', className: 'sd-kind' },
@@ -262,7 +281,7 @@
     const result = dash.data(name);
     const rows = result.status === 'ok' ? result.data : [];
     const card = tbody.closest('.sd-card');
-    const keys = (name === 'events' ? ['at', 'message'] : ['id']);
+    const keys = { events: ['at', 'message'], refusals: ['reason'] }[name] ?? ['id'];
     d3.select(tbody)
       .selectAll('tr')
       .data(rows)

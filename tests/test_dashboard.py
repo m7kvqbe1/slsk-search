@@ -18,6 +18,7 @@ def test_snapshot_shapes_every_dataset(tmp_path):
     store.start_download(1, store.candidates(1)[0].id, [("@@a\\A - One\\1.flac", "/x/1.flac", 4 * 1024**2)], now=NOW)
     store.update_file(1, 1024**2, "downloading", None)
     store.record_search(2, [], RetryPolicy((600,), 3), now=NOW)
+    store.record_refusal("bob", "Banned", now=NOW)
 
     data = snapshot(store, NOW + 120)
 
@@ -50,6 +51,7 @@ def test_snapshot_shapes_every_dataset(tmp_path):
         }
     ]
     assert [problem["release"] for problem in data["problems"]] == ["B - Two"]
+    assert data["refusals"] == [{"reason": "Banned", "count": 1, "users": 1}]
     assert len(data["daily"]) == 14
     assert data["daily"][-1]["completed"] == 0
 
@@ -80,4 +82,5 @@ def test_dashboard_data_command_writes_snapshot(tmp_path, monkeypatch):
         "recent",
         "daily",
         "events",
+        "refusals",
     }

@@ -63,6 +63,7 @@ def snapshot(store: Store, now: float) -> dict[str, object]:
         "problems": status["problems"],
         "recent": status["recent"],
         "daily": daily_completions(store, now),
+        "refusals": status["refusals"],
         "events": [
             {"at": event["at"], "kind": event["kind"], "message": event["message"]} for event in status["events"]
         ],

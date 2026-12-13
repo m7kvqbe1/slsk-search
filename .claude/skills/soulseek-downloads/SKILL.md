@@ -66,12 +66,12 @@ Don't raise `max_active_releases`, shorten `search_interval` or add shared folde
 
 ## Refreshing the dashboard
 
-The dashboard is an Artifact of the Data type. Six datasets (`totals`, `active`, `problems`, `recent`, `daily`, `events`) all read one uploaded `snapshot.json`; each picks its own section with a loader in the page.
+The dashboard is an Artifact of the Data type. Seven datasets (`totals`, `active`, `problems`, `recent`, `daily`, `events`, `refusals`) all read one uploaded `snapshot.json`; each picks its own section with a loader in the page.
 
 1. `uv run slsk dashboard-data -o <scratchpad>/snapshot.json`
 2. Upload it: Artifact `publish` with `url` = the dashboard, `file_path` = that file, `asset: true`. Note the returned `/_blob/<id>`.
 3. `ArtifactData` `list` on collection `datasets` to get each document's `version` and current `source.url`.
-4. One `ArtifactData` `batch` of six `update` writes, each pinned with `if_version`, setting `source.url` to the new blob and `updated` to `{"at": "<now, ISO with Z>", "by": "slsk dashboard-data"}`.
+4. One `ArtifactData` `batch` of seven `update` writes, each pinned with `if_version`, setting `source.url` to the new blob and `updated` to `{"at": "<now, ISO with Z>", "by": "slsk dashboard-data"}`.
 5. Delete the previous blob (Artifact `delete` with `url` and `path` = its 32-character id) once nothing points at it.
 
 The page source is `dashboard/index.html` in this repo. Change it there and write it to `files/index.html` in the store, rather than editing the store copy by hand.
