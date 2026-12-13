@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import pairwise
+from statistics import median
 
 from aioslsk.protocol.primitives import AttributeKey, FileData
 from aioslsk.search.model import SearchResult
@@ -232,8 +233,11 @@ def acceptable(formats: tuple[str, ...], min_bitrate: int, candidate: FolderCand
     )
 
 
-def folder_sort_key(formats: tuple[str, ...], candidate: FolderCandidate) -> tuple[bool, int, int, bool, int, int, int]:
+def folder_sort_key(
+    formats: tuple[str, ...], typical_tracks: float, candidate: FolderCandidate
+) -> tuple[bool, bool, int, int, bool, int, int, int]:
     return (
+        candidate.tracks < typical_tracks,
         not candidate.has_free_slots,
         format_rank(formats, candidate.extension),
         -candidate.tracks,
@@ -257,5 +261,6 @@ def rank_folders(
         for candidate in folders_of(result)
     )
     relevant = (candidate for candidate in candidates if matches_release(release, candidate))
-    accepted = filter(partial(acceptable, formats, min_bitrate), relevant)
-    return sorted(accepted, key=partial(folder_sort_key, formats))[:limit]
+    accepted = list(filter(partial(acceptable, formats, min_bitrate), relevant))
+    typical_tracks = median(candidate.tracks for candidate in accepted) if accepted else 0
+    return sorted(accepted, key=partial(folder_sort_key, formats, typical_tracks))[:limit]

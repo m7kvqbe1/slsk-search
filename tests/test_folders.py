@@ -57,7 +57,17 @@ def kindred(username, names, **kwargs):
     )
 
 
-def test_ranks_free_slots_then_track_count_then_lossless():
+def test_partial_folder_with_a_free_slot_ranks_below_complete_folders():
+    results = [
+        kindred("partial", ["02 Petrol.flac"]),
+        kindred("busy", ["01.flac", "02.flac", "03.flac", "04.flac"], has_free_slots=False),
+        kindred("queued", ["01.flac", "02.flac", "03.flac", "04.flac"], has_free_slots=False),
+    ]
+
+    assert [c.username for c in rank_folders(RELEASE, results)] == ["busy", "queued", "partial"]
+
+
+def test_ranks_complete_folders_then_free_slots_then_lossless():
     results = [
         kindred("busy", ["1.flac", "2.flac", "3.flac"], has_free_slots=False),
         kindred("lossy", ["1.mp3", "2.mp3", "3.mp3"]),
@@ -65,7 +75,7 @@ def test_ranks_free_slots_then_track_count_then_lossless():
         kindred("complete", ["1.flac", "2.flac", "3.flac"]),
     ]
 
-    assert [c.username for c in rank_folders(RELEASE, results)] == ["complete", "lossy", "partial", "busy"]
+    assert [c.username for c in rank_folders(RELEASE, results)] == ["complete", "lossy", "busy", "partial"]
 
 
 @pytest.mark.parametrize(
