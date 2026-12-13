@@ -164,6 +164,20 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
             False,
         ),
         ("Cody Currie - Cody Currie EP", "@@x\\mp3\\Cody Currie - Cody Currie EP", True),
+        (
+            "Jane's Addiction - Ritual De Lo Habitual",
+            "@@x\\Jane’s Addiction\\Jane’s Addiction - Album - 2017 - Alive at Twenty-Five Ritual de lo Habitual",
+            False,
+        ),
+        (
+            "Jane's Addiction - Ritual De Lo Habitual",
+            "@@x\\Jane's Addiction\\Alive at Twenty-Five - Ritual De Lo Habitual Live",
+            False,
+        ),
+        ("Jane's Addiction - Ritual De Lo Habitual", "@@x\\Jane's Addiction - Ritual De Lo Habitual (1990)", True),
+        ("Daft Punk - Alive 2007", "@@x\\Daft Punk - Alive 2007", True),
+        ("Jesper Dahlbäck - The Persuader", "@@x\\new_music\\Jesper Dahlbäck aka The Persuader - Skargard", False),
+        ("Jesper Dahlbäck - The Persuader", "@@x\\Jesper Dahlbäck - The Persuader (1997)", True),
         ("Alien Rain - Alien Rain IV", "@@x\\Music\\Misc\\Milton Bradley\\[2014] Alien Rain IV", True),
         (
             "Aril Brikha - Art Of Vengeance EP",
