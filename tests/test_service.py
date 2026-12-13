@@ -413,3 +413,23 @@ def test_search_with_a_usable_folder_records_no_rejections(store, config):
     prepared(store, config, FakeGateway(results={QUERY: [kindred("alice"), remixes("bob")]}))
 
     assert store.rejections(1) == []
+
+
+@pytest.mark.parametrize("listing", [None, [FolderFile("@@bob\\Burial - Kindred EP\\01 Kindred.mp3", 0)]])
+def test_stored_candidate_with_only_empty_files_is_skipped(store, config, listing):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    empty = FolderCandidate(
+        "bob", "@@bob\\Burial - Kindred EP", (FolderFile("@@bob\\Burial - Kindred EP\\01 Kindred.mp3", 0),), True, 0, 1
+    )
+    store.record_search(1, [empty, stored("alice", folder("alice"))], RetryPolicy((60,), 3), now=0)
+    listings = {} if listing is None else {("bob", "@@bob\\Burial - Kindred EP"): listing}
+    service = make_service(store, config, FakeGateway(listings=listings), Clock())
+
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert store.candidate(release.candidate_id).username == "alice"
+    assert [(candidate.username, candidate.outcome) for candidate in store.candidates(1)] == [
+        ("bob", "rejected"),
+        ("alice", "active"),
+    ]

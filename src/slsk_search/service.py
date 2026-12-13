@@ -101,16 +101,26 @@ class Service:
         target = self.config.downloads_dir / release.spec.directory_name
         return [(file.remote_path, str(target / safe_filename(file.name)), file.size) for file in files]
 
-    async def start(self, release: Release, candidate: StoredCandidate) -> None:
+    async def start(self, release: Release, candidate: StoredCandidate) -> bool:
         listed = await self.gateway.list_folder(candidate.username, candidate.folder)
-        audio = release_files(release.spec, single_format(listed or [], self.config.formats))
-        plan = self.local_plan(release, audio or list(candidate.files))
+        audio = release_files(release.spec, single_format(listed or candidate.files, self.config.formats))
+
+        if not audio:
+            return False
+
+        plan = self.local_plan(release, audio)
         self.store.start_download(release.id, candidate.id, plan, self.clock())
 
         for remote_path, local_path, _ in plan:
             await self.gateway.download(candidate.username, remote_path, local_path)
 
         self.log(release.id, "started", f"{release.line}: {len(plan)} files from {candidate.username}")
+        return True
+
+    def reject(self, release: Release, candidate: StoredCandidate, reason: str) -> None:
+        status = self.store.reject_candidate(candidate.id, reason, self.policy, self.clock())
+        next_step = "trying next source" if status == "found" else "searching again later"
+        self.log(release.id, "rejected", f"{release.line}: {candidate.folder} {reason}, {next_step}")
 
     @staticmethod
     def still_matches(release: Release, candidate: StoredCandidate) -> bool:
@@ -132,12 +142,13 @@ class Service:
             release, candidate = choice
 
             if not self.still_matches(release, candidate):
-                status = self.store.reject_candidate(candidate.id, "no longer matches", self.policy, self.clock())
-                next_step = "trying next source" if status == "found" else "searching again later"
-                self.log(release.id, "rejected", f"{release.line}: {candidate.folder} no longer matches, {next_step}")
+                self.reject(release, candidate, "no longer matches")
                 continue
 
-            await self.start(release, candidate)
+            if not await self.start(release, candidate):
+                self.reject(release, candidate, "has no usable audio files")
+                continue
+
             busy.add(candidate.username)
             started += 1
             self.heartbeat()
