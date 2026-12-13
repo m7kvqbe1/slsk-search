@@ -44,7 +44,7 @@ uv run slsk service restart                # e.g. after pulling new code
 uv run slsk service uninstall              # stops it; shutting down cleanly takes a few seconds
 ```
 
-Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 5 MB with 5 kept. aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets errors and crashes.
+Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about 10 days). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets errors and crashes.
 
 ### One-off searches
 
@@ -68,6 +68,7 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
 - **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way. A list of 1,000 releases takes about 14 hours to search once.
 - **Restarts:** unfinished files resume from where they stopped. Time the service was down doesn't count towards `start_timeout` or `stall_timeout`.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
+- **Rejected folders:** when a search finds nothing usable, the folders that came back (up to 50, closest to the release first) are kept in the `rejected_folders` table with the reason each was turned down, such as `sequel`, `title not in the folder name` or `below the minimum bitrate`. Later searches update them, so the table builds up a picture of what's out there for releases that are hard to find.
 - **Refusals:** every refusal from a peer is recorded with its reason, and `slsk status` sums up the last 7 days. Private messages from other users go into the activity log, since clients that block people who share nothing often say so by message.
 
 ## Watching it run

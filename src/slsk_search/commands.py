@@ -141,7 +141,7 @@ def skip_command(args: Namespace, config: Config) -> int:
 def configure_service_logging(config: Config, verbose: bool, console: TextIO = sys.stderr) -> None:
     config.logs_dir.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
-    file_handler = RotatingFileHandler(config.logs_dir / "service.log", maxBytes=5_000_000, backupCount=5)
+    file_handler = RotatingFileHandler(config.logs_dir / "service.log", maxBytes=10_000_000, backupCount=5)
     console_handler = logging.StreamHandler(console)
     console_handler.setLevel(logging.INFO if console.isatty() else logging.ERROR)
 
