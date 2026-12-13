@@ -8,6 +8,7 @@ import time
 from argparse import Namespace
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import TextIO
 
 from aioslsk.exceptions import AuthenticationError
 from aioslsk.search.model import SearchResult
@@ -137,12 +138,18 @@ def skip_command(args: Namespace, config: Config) -> int:
     return 0
 
 
-def configure_service_logging(config: Config, verbose: bool) -> None:
+def configure_service_logging(config: Config, verbose: bool, console: TextIO = sys.stderr) -> None:
     config.logs_dir.mkdir(parents=True, exist_ok=True)
-    handler = RotatingFileHandler(config.logs_dir / "service.log", maxBytes=5_000_000, backupCount=5)
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
-    logging.basicConfig(level=logging.INFO, handlers=[handler, logging.StreamHandler()])
-    logging.getLogger("aioslsk").setLevel(logging.DEBUG if verbose else logging.WARNING)
+    formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    file_handler = RotatingFileHandler(config.logs_dir / "service.log", maxBytes=5_000_000, backupCount=5)
+    console_handler = logging.StreamHandler(console)
+    console_handler.setLevel(logging.INFO if console.isatty() else logging.ERROR)
+
+    for handler in (file_handler, console_handler):
+        handler.setFormatter(formatter)
+
+    logging.basicConfig(level=logging.INFO, handlers=[file_handler, console_handler], force=True)
+    logging.getLogger("aioslsk").setLevel(logging.DEBUG if verbose else logging.ERROR)
 
 
 async def serve(config: Config, until_done: bool) -> None:
