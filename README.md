@@ -14,6 +14,8 @@ uv run slsk login     # checks your credentials and saves the password to the Ke
 
 If the username doesn't exist yet, Soulseek registers it on your first login. Edit `~/.slsk-search/config.toml` to set the downloads folder (`~/Music/Soulseek` by default), preferred formats, shared folders and pacing. Set `SLSK_HOME` to keep everything somewhere else.
 
+![slsk watch showing downloads in progress, releases that need attention and the activity log](docs/watch.gif)
+
 ## Usage
 
 ```sh
@@ -130,8 +132,6 @@ flowchart TD
 uv run slsk watch
 ```
 
-![slsk watch showing downloads in progress, releases that need attention and the activity log](docs/watch.gif)
-
 A live dashboard in the terminal, refreshed every 2 seconds:
 - the service state, overall progress and releases finished per day
 - what's downloading now
@@ -139,7 +139,7 @@ A live dashboard in the terminal, refreshed every 2 seconds:
 
 Keys 1–4 switch tabs, `r` refreshes and `q` quits. It only reads the database, so you can open and close it while the service runs.
 
-The recording above uses made-up releases and users. To make it again, run `vhs docs/demo/watch.tape` ([VHS](https://github.com/charmbracelet/vhs)); `docs/demo/seed.py` fills a throwaway home with demo data and keeps the downloads moving while it records.
+The recording at the top uses made-up releases and users. To make it again, run `vhs docs/demo/watch.tape` ([VHS](https://github.com/charmbracelet/vhs)); `docs/demo/seed.py` fills a throwaway home with demo data and keeps the downloads moving while it records.
 
 ## Agents
 
