@@ -122,6 +122,17 @@ def test_research_resets_failed_sources_and_retires_missing_ones(store):
     assert [(c.username, c.outcome) for c in store.candidates(release.id)] == [("alice", None), ("bob", "stale")]
 
 
+def test_research_keeps_a_rejected_source_rejected(store):
+    release = add_one(store)
+    store.record_search(release.id, [candidate("alice"), candidate("bob")], POLICY, now=0)
+    _, first = store.next_download([])
+    store.reject_candidate(first.id, "wrong record", POLICY, now=1)
+
+    store.record_search(release.id, [candidate("alice"), candidate("bob")], POLICY, now=2)
+
+    assert [(c.username, c.outcome) for c in store.candidates(release.id)] == [("alice", "rejected"), ("bob", None)]
+
+
 def test_retry_and_skip_only_touch_eligible_releases(store):
     waiting, busy = add_one(store, "A - One"), add_one(store, "B - Two")
     store.record_search(waiting.id, [], POLICY, now=0)

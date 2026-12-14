@@ -393,7 +393,7 @@ class Store:
                     "files = excluded.files, extension = excluded.extension, "
                     "has_free_slots = excluded.has_free_slots, queue_size = excluded.queue_size, "
                     "upload_speed = excluded.upload_speed, outcome = NULL, outcome_reason = NULL "
-                    "WHERE candidates.outcome IS NOT 'done'",
+                    "WHERE candidates.outcome IS NOT 'done' AND candidates.outcome IS NOT 'rejected'",
                     (
                         release_id,
                         candidate.username,
