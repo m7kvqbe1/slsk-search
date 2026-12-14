@@ -460,6 +460,13 @@ class Store:
             "UPDATE files SET bytes = ?, state = ?, reason = ? WHERE id = ?", (received, state, reason, file_id)
         )
 
+    def relocate(self, candidate_id: int, old: str, new: str) -> None:
+        self.connection.execute(
+            "UPDATE files SET local_path = ? || substr(local_path, ?) "
+            "WHERE candidate_id = ? AND substr(local_path, 1, ?) = ?",
+            (new, len(old) + 1, candidate_id, len(old), old),
+        )
+
     def mark_progress(self, release_id: int, now: float) -> None:
         self.connection.execute(
             "UPDATE releases SET progress_at = ?, updated_at = ? WHERE id = ?", (now, now, release_id)

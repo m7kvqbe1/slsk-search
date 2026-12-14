@@ -1,16 +1,19 @@
 import asyncio
 import logging
 import os
+import shutil
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
+from itertools import count
 from pathlib import Path
 
 from .config import Config
 from .folders import (
     FolderCandidate,
     FolderFile,
+    is_partial,
     matches_release,
     rank_folders,
     rejected_folders,
@@ -24,6 +27,7 @@ from .store import Download, Release, RetryPolicy, Store, StoredCandidate, Store
 logger = logging.getLogger(__name__)
 
 MONITOR_INTERVAL = 5
+UPGRADES_DIR = ".upgrades"
 IDLE_SEARCH_POLL = 30
 FAILED_STATES = frozenset({"failed", "aborted"})
 
@@ -34,6 +38,19 @@ def safe_filename(name: str) -> str:
 
 def remembered(file: StoredFile) -> TransferStatus | None:
     return TransferStatus(file.state, file.bytes, file.reason) if file.state == "complete" else None
+
+
+def upgrading(release: Release) -> bool:
+    return release.completed_at is not None
+
+
+def unused(path: Path) -> Path:
+    return next(
+        candidate
+        for number in count(1)
+        for candidate in [path if number == 1 else path.with_name(f"{path.name} ({number})")]
+        if not candidate.exists()
+    )
 
 
 async def wait(stop: asyncio.Event, seconds: float) -> None:
@@ -75,30 +92,46 @@ class Service:
             return release
 
         results = await self.gateway.search(release.spec.query, self.config.search_window)
-        candidates = rank_folders(
+        ranked = rank_folders(
             release.spec, results, self.config.formats, self.config.min_bitrate, self.config.max_candidates
         )
+        held = release.upgrade_from or 0
+        candidates = [candidate for candidate in ranked if candidate.tracks > held] if upgrading(release) else ranked
         status = self.store.record_search(release.id, candidates, self.policy, self.clock())
 
-        if not candidates:
+        if not candidates and not upgrading(release):
             rejected = rejected_folders(release.spec, results, self.config.formats, self.config.min_bitrate)
             self.store.record_rejections(release.id, rejected, self.clock())
 
-        users = len({candidate.username for candidate in candidates})
-        summary = (
-            f"{len(candidates)} folders from {users} users"
-            if candidates
-            else f"no matching folders ({len(results)} users replied)"
-        )
-        self.log(release.id, "searched", f"{release.line}: {summary}")
+        self.log(release.id, "searched", f"{release.line}: {self.summary(release, candidates, len(results))}")
 
         if status == "given_up":
             self.log(release.id, "given_up", f"{release.line}: gave up after {release.attempts + 1} searches")
 
+        searched = self.store.release(release.id)
+
+        if upgrading(release) and searched is not None and searched.upgrade_from is None:
+            self.log(release.id, "kept", f"{release.line}: keeping the {held}-track copy")
+
         return release
 
+    @staticmethod
+    def summary(release: Release, candidates: list[FolderCandidate], replies: int) -> str:
+        users = len({candidate.username for candidate in candidates})
+        kind = "fuller folders" if upgrading(release) else "folders"
+
+        if candidates:
+            return f"{len(candidates)} {kind} from {users} users"
+
+        return (
+            f"nothing fuller than the {release.upgrade_from}-track copy"
+            if upgrading(release)
+            else f"no matching folders ({replies} users replied)"
+        )
+
     def local_plan(self, release: Release, files: list[FolderFile]) -> list[tuple[str, str, int]]:
-        target = self.config.downloads_dir / release.spec.directory_name
+        root = self.config.downloads_dir / UPGRADES_DIR if upgrading(release) else self.config.downloads_dir
+        target = root / release.spec.directory_name
         return [(file.remote_path, str(target / safe_filename(file.name)), file.size) for file in files]
 
     async def start(self, release: Release, candidate: StoredCandidate) -> bool:
@@ -187,11 +220,41 @@ class Service:
         for file in download.files:
             await self.gateway.discard(download.candidate.username, file.remote_path)
 
-        self.store.complete(download.release.id, self.clock())
-        self.log(download.release.id, "completed", f"{download.release.line}: {len(download.files)} files")
+        release = download.release
+        replaced = upgrading(release) and self.swap_in(download)
+        tracks = len(download.files)
+        copies = [
+            len(candidate.files) for candidate in self.store.candidates(release.id) if candidate.outcome != "rejected"
+        ]
+        upgrade_from = tracks if is_partial(tracks, copies) else None
+        upgrade_at = self.clock() + self.policy.backoff[0] if upgrade_from else 0
+        self.store.complete(release.id, self.clock(), upgrade_from, upgrade_at)
+        detail = f", replacing the {release.upgrade_from}-track copy" if replaced else ""
+        self.log(release.id, "completed", f"{release.line}: {tracks} files{detail}")
 
         if self.shares_downloads:
             await self.share()
+
+    def swap_in(self, download: Download) -> bool:
+        name = download.release.spec.directory_name
+        final = self.config.downloads_dir / name
+        staged = self.config.downloads_dir / UPGRADES_DIR / name
+
+        if not staged.exists():
+            return False
+
+        if final.exists():
+            retired = unused(self.config.replaced_dir / name)
+            retired.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(final, retired)
+
+            for kept in self.store.candidates(download.release.id):
+                if kept.outcome == "done":
+                    self.store.relocate(kept.id, str(final), str(retired))
+
+        shutil.move(staged, final)
+        self.store.relocate(download.candidate.id, str(staged), str(final))
+        return True
 
     async def share(self) -> None:
         stats = await self.guarded("rescan shares", self.gateway.rescan_shares)

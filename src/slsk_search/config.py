@@ -81,6 +81,10 @@ class Config:
     def logs_dir(self) -> Path:
         return self.home / "logs"
 
+    @property
+    def replaced_dir(self) -> Path:
+        return self.downloads_dir.with_name(f"{self.downloads_dir.name}-replaced")
+
 
 CONVERTERS = {
     "downloads_dir": lambda value: Path(value).expanduser(),

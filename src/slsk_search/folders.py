@@ -472,6 +472,10 @@ def rejection(
     return mismatch(release, candidate) or next((reason for reason, failed in reasons.items() if failed), None)
 
 
+def is_partial(tracks: int, copies: list[int]) -> bool:
+    return bool(copies) and tracks < median(copies)
+
+
 def is_high_quality(candidate: FolderCandidate) -> bool:
     return candidate.extension in LOSSLESS_EXTENSIONS or (candidate.bitrate or 0) >= HIGH_BITRATE
 

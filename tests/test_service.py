@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from factories import file_data, search_result
@@ -433,3 +434,99 @@ def test_stored_candidate_with_only_empty_files_is_skipped(store, config, listin
         ("bob", "rejected"),
         ("alice", "active"),
     ]
+
+
+ONE_TRACK = ("01 Kindred.flac",)
+THREE_TRACKS = ("01 Kindred.flac", "02 Loner.flac", "03 Ashtray Wasp.flac")
+
+
+def kept_partial(store, config):
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    [release] = store.releases()
+    store.record_search(
+        release.id,
+        [
+            FolderCandidate(
+                "alice", folder("alice"), (FolderFile(f"{folder('alice')}\\01 Kindred.flac", 1000),), True, 0, 0
+            )
+        ],
+        RetryPolicy((60,), 2),
+        now=0,
+    )
+    [candidate] = store.candidates(release.id)
+    old = config.downloads_dir / "Burial - Kindred EP" / "01 Kindred.flac"
+    store.start_download(release.id, candidate.id, [(candidate.files[0].remote_path, str(old), 1000)], now=0)
+    store.complete(release.id, now=10, upgrade_from=1)
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"old")
+    return release
+
+
+def deliver(gateway):
+    for _, _, local in gateway.queued:
+        Path(local).parent.mkdir(parents=True, exist_ok=True)
+        Path(local).write_bytes(b"new")
+
+
+def test_a_copy_with_fewer_tracks_than_most_is_kept_and_searched_for_again(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice", ONE_TRACK), kindred("bob", THREE_TRACKS)]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+    gateway.set_all("bob", "failed", 0, "Banned")
+    run(service.monitor())
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    release = store.releases()[0]
+    assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 1, clock.now + 60)
+
+
+def test_an_upgrade_search_only_takes_a_fuller_copy(store, config):
+    release = kept_partial(store, config)
+    gateway = FakeGateway(
+        results={QUERY: [kindred("alice", ONE_TRACK), kindred("carol", ONE_TRACK), kindred("dave", THREE_TRACKS)]}
+    )
+
+    run(make_service(store, config, gateway).search_next())
+
+    waiting = [c.username for c in store.candidates(release.id) if c.outcome is None]
+    assert (store.release(release.id).status, waiting) == ("found", ["dave"])
+    assert store.events()[0].message == "Burial - Kindred EP: 1 fuller folders from 1 users"
+
+
+def test_an_upgrade_search_without_a_fuller_copy_stays_done(store, config):
+    release = kept_partial(store, config)
+    gateway = FakeGateway(results={QUERY: [kindred("carol", ONE_TRACK)]})
+
+    run(make_service(store, config, gateway).search_next())
+
+    assert store.release(release.id).status == "done"
+    assert store.events()[0].message == "Burial - Kindred EP: nothing fuller than the 1-track copy"
+
+
+def test_a_finished_upgrade_replaces_the_kept_copy_and_moves_it_aside(store, config):
+    release = kept_partial(store, config)
+    gateway = FakeGateway(results={QUERY: [kindred("dave", THREE_TRACKS)]})
+    service = make_service(store, config, gateway)
+    run(service.search_next())
+    run(service.start_downloads())
+
+    staged = config.downloads_dir / ".upgrades" / "Burial - Kindred EP"
+    assert {local for _, _, local in gateway.queued} == {str(staged / name) for name in THREE_TRACKS}
+    deliver(gateway)
+    gateway.set_all("dave", "complete")
+    run(service.monitor())
+
+    final = config.downloads_dir / "Burial - Kindred EP"
+    retired = config.home / "music-replaced" / "Burial - Kindred EP"
+    found = store.release(release.id)
+    assert sorted(path.name for path in final.iterdir()) == sorted(THREE_TRACKS)
+    assert (final / "01 Kindred.flac").read_bytes() == b"new"
+    assert (retired / "01 Kindred.flac").read_bytes() == b"old"
+    assert not staged.exists()
+    assert (found.status, found.upgrade_from) == ("done", None)
+    assert {Path(file.local_path).parent for file in store.files(found.candidate_id)} == {final}
+    assert store.events()[0].message == "Burial - Kindred EP: 3 files, replacing the 1-track copy"
