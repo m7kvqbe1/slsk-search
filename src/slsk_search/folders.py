@@ -346,7 +346,16 @@ def release_parent(folder: str) -> list[str]:
 
 
 def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
-    return release_parent(candidate.folder) == artist if is_weak(artist) else set(artist) <= tokens(candidate.folder)
+    if is_weak(artist):
+        return release_parent(candidate.folder) == artist
+
+    if len(artist) > 1:
+        return set(artist) <= tokens(candidate.folder)
+
+    *ancestors, parent, own = ["", "", *candidate.folder.split("\\")]
+    return artist[0] in tokens(f"{parent} {own}") or any(
+        after_numbers(words(main_part(ancestor))) == artist for ancestor in ancestors
+    )
 
 
 def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate) -> bool:

@@ -638,3 +638,27 @@ def test_ampersand_and_and_are_the_same_word(artist, title, folder):
 def test_label_or_catalogue_number_stands_in_for_a_placeholder_artist(artist, title, label, catno, folder, reason):
     release = ReleaseSpec(f"{artist} - {title}", artist, title, label=label, catno=catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        (
+            "Format - Dance",
+            "SLSK MUSIC\\Lossy Format (mp3 usually)\\Instrumental (for the most part)\\Yung Bae\\Dance and Fall in Love",
+            "artist not in the path",
+        ),
+        (
+            "Family - Fearless",
+            "Music 2\\00 Family Libraries\\0 Jo\\Taylor Swift\\Fearless - Entertainer Redefined",
+            "artist not in the path",
+        ),
+        ("Björk - I Miss You", "B\\Björk\\Singles & EP\\I Miss You\\I Miss You (CD1) (1997) @320", None),
+        ("Orbital - Belfast", "Music\\ORBITAL\\Albums\\[1991] Belfast", None),
+        ("Moby - Mobility", "1_Storage_WD\\Moby-\\Singles-\\1990 Mobility", None),
+        ("Format - Dance", "Music\\Format\\Dance", None),
+        ("Format - Dance", "Music\\Format Collection\\Dance", None),
+    ],
+)
+def test_a_one_word_artist_far_up_the_path_must_be_that_folders_whole_name(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
