@@ -92,7 +92,7 @@ def service_settings(config: Config, credentials: Credentials) -> Settings:
         credentials=CredentialsSettings(username=credentials.username, password=credentials.password),
         shares=SharesSettings(
             scan_on_start=bool(config.shared_dirs),
-            download=str(config.downloads_dir),
+            download=str(config.unrequested_dir),
             directories=[SharedDirectorySettingEntry(path=str(path)) for path in config.shared_dirs],
         ),
         network=NetworkSettings(

@@ -82,6 +82,10 @@ class Config:
         return self.home / "logs"
 
     @property
+    def unrequested_dir(self) -> Path:
+        return self.home / "unrequested"
+
+    @property
     def replaced_dir(self) -> Path:
         return self.downloads_dir.with_name(f"{self.downloads_dir.name}-replaced")
 

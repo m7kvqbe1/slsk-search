@@ -3,7 +3,9 @@ import asyncio
 from aioslsk.search.model import SearchRequest
 from factories import file_data, search_result
 
-from slsk_search.network import search_all
+from slsk_search.config import Config
+from slsk_search.credentials import Credentials
+from slsk_search.network import search_all, service_settings
 
 
 class FakeSearches:
@@ -32,3 +34,11 @@ def test_search_all_sends_normalised_queries_and_reports_each_one():
     assert searches.sent == ["A One", "B Two", "C Three"]
     assert sorted(searches.removed) == [1, 2, 3]
     assert completed == {"A - One": ["user1"], "B - Two": ["user2"], "C - Three": ["user3"]}
+
+
+def test_files_nobody_asked_for_stay_out_of_the_downloads_folder(tmp_path):
+    config = Config(home=tmp_path / "home", downloads_dir=tmp_path / "Music" / "Soulseek")
+
+    settings = service_settings(config, Credentials("tom", "secret"))
+
+    assert settings.shares.download == str(tmp_path / "home" / "unrequested")
