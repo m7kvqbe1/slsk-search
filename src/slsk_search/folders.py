@@ -24,6 +24,7 @@ COLLECTION_WORDS = frozenset({"bundle", "discography"})
 PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 DJ_EDIT_WORDS = frozenset({"clean", "dirty", "intro", "outro", "acapella", "acappella"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
+SHORT_YEAR = re.compile(r"['‘’‐]\s?(\d{2})(?!\d)")
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
 TAG_WORDS = frozenset(
     {
@@ -350,6 +351,9 @@ def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
         or (following in SEQUEL_NUMERALS and following not in title)
         or is_numbered_sequel(raw, following, title),
         "alias": preceding == "aka",
+        "another year's version": following is not None
+        and following not in title
+        and following in {found[1] for found in SHORT_YEAR.finditer(raw)},
         "compilation": ("collection" not in title and has_run(name, [*title, "collection"]))
         or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES)
         or ("sampler" in name and "sampler" not in title),
