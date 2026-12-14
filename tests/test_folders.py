@@ -796,3 +796,27 @@ def test_a_placeholder_artist_far_up_the_path_is_only_a_sorting_folder(folder, r
 def test_two_sided_titles_need_both_sides_or_one_side_and_the_catalogue_number(artist, title, catno, folder, reason):
     release = ReleaseSpec(f"{artist} - {title}", artist, title, catno=catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        (
+            "Monophonics / Destruments - Like Yesterday / Freedom",
+            "@@x\\FUNK\\KELLY FINNIGAN - MONOPHONICS\\Monophonics - 2011 - Like Yesterday + Freedom [7'']",
+            None,
+        ),
+        (
+            "Ben Watt / Justin Martin - Buzzin' Fly Volume 01",
+            "@@x\\House\\Justin Martin\\Buzzin' Fly Volume 01",
+            None,
+        ),
+        (
+            "Monophonics / Destruments - Like Yesterday / Freedom",
+            "@@x\\FUNK\\Monophonics\\Monophonics - 2015 - Sound Of Sinning",
+            "title not in the folder name",
+        ),
+    ],
+)
+def test_a_split_release_needs_only_one_of_its_artists(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason

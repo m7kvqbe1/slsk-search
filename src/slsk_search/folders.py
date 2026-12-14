@@ -472,9 +472,18 @@ def sides_match(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     )
 
 
+def credits(release: ReleaseSpec) -> list[ReleaseSpec]:
+    artists = [artist for artist in SIDE_SEPARATOR.split(release.artist) if artist.strip()]
+    return [release, *(replace(release, artist=artist) for artist in artists if len(artists) > 1)]
+
+
+def matches_as_credited(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return named_mismatch(release, candidate) is None or sides_match(release, candidate)
+
+
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     reason = named_mismatch(release, candidate)
-    return None if reason and sides_match(release, candidate) else reason
+    return None if reason and any(matches_as_credited(credit, candidate) for credit in credits(release)) else reason
 
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
