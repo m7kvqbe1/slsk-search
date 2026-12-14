@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import partial
-from itertools import pairwise
+from itertools import pairwise, takewhile
 from statistics import median
 
 from aioslsk.protocol.primitives import AttributeKey, FileData
@@ -46,6 +46,7 @@ TAG_WORDS = frozenset(
 )
 PLACEHOLDER_ARTISTS = (["unknown", "artist"], ["various"], ["various", "artists"], ["va"])
 PLACEHOLDER_TITLES = (["unknown"], ["untitled"])
+VARIOUS_WORDS = frozenset({"various", "va"})
 PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
@@ -379,13 +380,25 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
     )
 
 
+def nearby(folder: str) -> set[str]:
+    own, *above = reversed(folder.split("\\"))
+    dated = list(takewhile(lambda part: not after_numbers(words(part)), above))
+    return tokens(" ".join([own, *above[: len(dated) + 1]]))
+
+
+def names_placeholder(artist: list[str], found: set[str]) -> bool:
+    various = artist[0] in VARIOUS_WORDS
+    return bool(found & VARIOUS_WORDS) if various else set(artist) <= found
+
+
 def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate) -> bool:
-    if artist_present(artist, candidate):
-        return True
+    if artist not in PLACEHOLDER_ARTISTS:
+        return artist_present(artist, candidate)
 
     label = words(release.label or "")
-    return artist in PLACEHOLDER_ARTISTS and (
-        (bool(label) and has_run(words(candidate.folder), label))
+    return (
+        names_placeholder(artist, nearby(candidate.folder))
+        or (bool(label) and has_run(words(candidate.folder), label))
         or names_catalogue_number(release.catno, candidate.folder)
     )
 

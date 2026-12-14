@@ -733,3 +733,20 @@ def test_a_sampler_only_counts_when_the_title_says_so(line, folder, reason):
 )
 def test_dj_pool_edits_only_count_when_the_title_says_so(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\Random\\various\\Music\\Catz 'N Dogz feat. Tanika\\Get It Right", "artist not in the path"),
+        ("@@x\\Music\\Various Artists\\Get It Right", None),
+        ("@@x\\Music\\Various\\Compilations\\Get It Right", "artist not in the path"),
+        ("@@x\\Fear Of Flying\\Singles\\Get It Right", None),
+        ("@@x\\Various\\2020 - 04\\Get It Right (2011) (flac)", None),
+        ("@@x\\Music\\VA - Get It Right [FLAC]", None),
+        ("@@x\\Various\\2017 - 08\\VA - Get It Right [FLAC]", None),
+    ],
+)
+def test_a_placeholder_artist_far_up_the_path_is_only_a_sorting_folder(folder, reason):
+    release = ReleaseSpec("Various - Get It Right", "Various", "Get It Right", label="Fear Of Flying", catno="FOFVIN1")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
