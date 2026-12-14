@@ -616,3 +616,25 @@ def test_titles_under_a_placeholder_artist_must_stand_on_their_own(artist, title
 def test_ampersand_and_and_are_the_same_word(artist, title, folder):
     release = ReleaseSpec(f"{artist} - {title}", artist, title)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None
+
+
+@pytest.mark.parametrize(
+    ("artist", "title", "label", "catno", "folder", "reason"),
+    [
+        ("Unknown Artist", "Run Disco Run", "Moxie", "MX 008", "@@x\\Moxie\\Run Disco Run", None),
+        (
+            "Various",
+            "Denham Audio & Friends",
+            "Cheeky Sneakers",
+            "CHEEKY001",
+            "@@x\\Cheeky Sneakers\\Denham Audio & Friends",
+            None,
+        ),
+        ("Various", "Fünf", "Ostgut Ton", "OSTGUTLP07", "@@x\\Techno\\[OSTGUTLP07] Fünf", None),
+        ("Unknown Artist", "Run Disco Run", "Moxie", "MX 008", "@@x\\House\\Run Disco Run", "artist not in the path"),
+        ("Unknown Artist", "Run Disco Run", None, None, "@@x\\Moxie\\Run Disco Run", "artist not in the path"),
+    ],
+)
+def test_label_or_catalogue_number_stands_in_for_a_placeholder_artist(artist, title, label, catno, folder, reason):
+    release = ReleaseSpec(f"{artist} - {title}", artist, title, label=label, catno=catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

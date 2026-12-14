@@ -349,6 +349,17 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
     return release_parent(candidate.folder) == artist if is_weak(artist) else set(artist) <= tokens(candidate.folder)
 
 
+def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate) -> bool:
+    if artist_present(artist, candidate):
+        return True
+
+    label = words(release.label or "")
+    return artist in PLACEHOLDER_ARTISTS and (
+        (bool(label) and has_run(words(candidate.folder), label))
+        or names_catalogue_number(release.catno, candidate.folder)
+    )
+
+
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     artist = words(release.artist)
     title = core(words(main_part(release.title)))
@@ -396,7 +407,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     reasons = {
         "title not in the folder name": not alone and not has_run(name, title),
         "one-word title not opening a part": not alone and not placed,
-        "artist not in the path": not artist_present(artist, candidate),
+        "artist not in the path": not credited(release, artist, candidate),
     }
     return next((reason for reason, failed in reasons.items() if failed), None)
 
