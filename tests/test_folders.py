@@ -9,6 +9,7 @@ from slsk_search.folders import (
     rejected_folders,
     single_format,
     split_remote_path,
+    to_folder_file,
 )
 from slsk_search.releases import ReleaseSpec, parse_release
 
@@ -662,3 +663,18 @@ def test_label_or_catalogue_number_stands_in_for_a_placeholder_artist(artist, ti
 )
 def test_a_one_word_artist_far_up_the_path_must_be_that_folders_whole_name(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("name", "size", "bitrate", "duration", "expected"),
+    [
+        ("A1.opus", 8_928_783, None, 450, 159),
+        ("A1.mp3", 18_000_000, None, 450, 320),
+        ("A1.mp3", 18_000_000, 192, 450, 192),
+        ("A1.mp3", 18_000_000, None, None, None),
+        ("A1.flac", 60_000_000, None, 450, None),
+    ],
+)
+def test_a_missing_lossy_bitrate_is_worked_out_from_size_and_duration(name, size, bitrate, duration, expected):
+    item = file_data(f"@@x\\Artist - Title\\{name}", size, bitrate, duration)
+    assert to_folder_file(item).bitrate == expected

@@ -164,8 +164,17 @@ def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
     return [file for file in files if file in kept]
 
 
+def estimated_bitrate(item: FileData) -> int | None:
+    attributes = item.get_attribute_map()
+    duration = attributes.get(AttributeKey.DURATION)
+    lossy = file_extension(item.filename) not in LOSSLESS_EXTENSIONS
+    return round(item.filesize * 8 / 1000 / duration) if lossy and duration else None
+
+
 def to_folder_file(item: FileData) -> FolderFile:
-    return FolderFile(item.filename, item.filesize, item.get_attribute_map().get(AttributeKey.BITRATE))
+    return FolderFile(
+        item.filename, item.filesize, item.get_attribute_map().get(AttributeKey.BITRATE) or estimated_bitrate(item)
+    )
 
 
 def folders_of(result: SearchResult) -> list[FolderCandidate]:

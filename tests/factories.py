@@ -2,8 +2,11 @@ from aioslsk.protocol.primitives import Attribute, AttributeKey, FileData
 from aioslsk.search.model import SearchResult
 
 
-def file_data(filename: str, size: int = 5_000_000, bitrate: int | None = None) -> FileData:
-    attributes = [Attribute(AttributeKey.BITRATE.value, bitrate)] if bitrate else []
+def file_data(
+    filename: str, size: int = 5_000_000, bitrate: int | None = None, duration: int | None = None
+) -> FileData:
+    known = {AttributeKey.BITRATE: bitrate, AttributeKey.DURATION: duration}
+    attributes = [Attribute(key.value, value) for key, value in known.items() if value]
     return FileData(unknown=1, filename=filename, filesize=size, extension="", attributes=attributes)
 
 
