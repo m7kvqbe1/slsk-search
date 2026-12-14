@@ -885,3 +885,18 @@ def test_a_folder_of_nothing_but_dj_edits_is_not_the_release(line, own_name, nam
     folder = f"@@x\\Music\\Cevin Fisher\\{own_name}"
     files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, files, True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("catno", "folder", "reason"),
+    [
+        ("fod 32.32", "@@x\\Techno\\2002\\[FOD32.32] Gecko - Just Close Your Eyes (incl. 2002 Rework)", None),
+        ("fod 32.32", "@@x\\Techno\\2002\\Gecko - Just Close Your Eyes", "title not in the folder name"),
+        ("fod 32.32", "@@x\\Techno\\2002\\[FOD33] Gecko - Just Close Your Eyes", "title not in the folder name"),
+    ],
+)
+def test_a_trailing_bracket_in_the_title_can_go_when_the_catalogue_number_is_there(catno, folder, reason):
+    release = ReleaseSpec(
+        "Gecko - Just Close Your Eyes (2002 Rework)", "Gecko", "Just Close Your Eyes (2002 Rework)", catno=catno
+    )
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

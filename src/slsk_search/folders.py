@@ -51,6 +51,7 @@ PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
+TRAILING_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
 LEADING_ARTICLES = frozenset({"the", "a"})
 ROMAN_NUMERALS = {
     "i": "1",
@@ -487,11 +488,21 @@ def titled_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate)
     )
 
 
+def bracket_dropped_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    shortened = TRAILING_BRACKET.sub("", release.title)
+    return (
+        shortened != release.title
+        and names_catalogue_number(release.catno, candidate.folder)
+        and named_mismatch(replace(release, title=shortened), candidate) is None
+    )
+
+
 def matches_as_credited(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     return (
         named_mismatch(release, candidate) is None
         or sides_match(release, candidate)
         or titled_by_catalogue_number(release, candidate)
+        or bracket_dropped_by_catalogue_number(release, candidate)
     )
 
 
