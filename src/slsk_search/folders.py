@@ -262,6 +262,18 @@ def is_tag_word(word: str) -> bool:
     return word in TAG_WORDS or any(character.isdigit() for character in word)
 
 
+def inside_another_title(name: str, title: list[str], artist: list[str]) -> bool:
+    found = [
+        part[:start]
+        for part in (core(words(segment)) for segment in SEGMENT.split(name))
+        for start in range(len(part) - len(title) + 1)
+        if part[start : start + len(title)] == title
+    ]
+    return bool(found) and all(
+        before and not is_tag_word(before[-1]) and before[-len(artist) :] != artist for before in found
+    )
+
+
 def closes_a_part(name: str, title: list[str]) -> bool:
     return any(
         part[start : start + len(title)] == title and all(is_tag_word(word) for word in part[start + len(title) :])
@@ -461,7 +473,8 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
     placed = len(title) > 1 or opens_segment(raw, title, artist)
     reasons = {
         "title not in the folder name": not alone and not has_run(name, title),
-        "one-word title not opening a part": not alone and not placed,
+        "one-word title not opening a part": not alone
+        and (not placed or (len(title) == 2 and title[0] == "the" and inside_another_title(raw, title, artist))),
         "artist not in the path": not credited(release, artist, candidate),
     }
     return next((reason for reason, failed in reasons.items() if failed), None)
