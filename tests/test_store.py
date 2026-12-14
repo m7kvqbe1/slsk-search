@@ -174,7 +174,7 @@ def test_add_keeps_release_metadata(store):
     assert release.spec.catno == "RTR 061"
 
 
-def test_opening_an_older_database_adds_the_metadata_columns(tmp_path):
+def test_opening_an_older_database_adds_the_newer_columns(tmp_path):
     path = tmp_path / "old.db"
     with sqlite3.connect(path) as connection:
         connection.execute(
@@ -190,7 +190,13 @@ def test_opening_an_older_database_adds_the_metadata_columns(tmp_path):
 
     [release] = Store(path).releases()
 
-    assert (release.line, release.year, release.label, release.catno) == ("A - B", None, None, None)
+    assert (release.line, release.year, release.label, release.catno, release.upgrade_from) == (
+        "A - B",
+        None,
+        None,
+        None,
+        None,
+    )
 
 
 def test_rejected_folders_are_kept_per_release_and_updated_by_later_searches(store):
@@ -220,3 +226,62 @@ def test_rejected_folders_are_kept_per_release_and_updated_by_later_searches(sto
             "seen_at": 20,
         },
     ]
+
+
+def finished_with(store, release, username, names=("01.flac",), upgrade_from=None, upgrade_at=0):
+    store.record_search(release.id, [candidate(username, names=names)], POLICY, now=0)
+    _, chosen = store.next_download([])
+    start(store, release.id, chosen)
+    store.complete(release.id, now=20, upgrade_from=upgrade_from, upgrade_at=upgrade_at)
+    return chosen
+
+
+def test_a_partial_copy_is_searched_again_once_wanted_releases_are_searched(store):
+    partial, wanted = add_one(store, "A - One"), add_one(store, "B - Two")
+    finished_with(store, partial, "alice", upgrade_from=1, upgrade_at=100)
+
+    assert store.next_due(now=50).id == wanted.id
+    store.skip([wanted.id], now=50)
+    assert store.next_due(now=50) is None
+    assert store.next_due(now=100).id == partial.id
+    assert (store.release(partial.id).status, store.release(partial.id).upgrade_from) == ("done", 1)
+
+
+def test_an_upgrade_search_that_finds_nothing_keeps_the_copy_then_stops_looking(store):
+    release = add_one(store)
+    kept = finished_with(store, release, "alice", upgrade_from=1)
+
+    statuses = [store.record_search(release.id, [], POLICY, now=1000 + index) for index in range(3)]
+
+    found = store.release(release.id)
+    assert statuses == ["done", "done", "done"]
+    assert (found.candidate_id, found.upgrade_from, found.completed_at) == (kept.id, None, 20)
+    assert store.next_due(now=10_000) is None
+
+
+def test_a_failed_upgrade_goes_back_to_the_kept_copy(store):
+    release = add_one(store)
+    kept = finished_with(store, release, "alice", upgrade_from=1)
+    store.record_search(release.id, [candidate("bob", names=("01.flac", "02.flac", "03.flac"))], POLICY, now=30)
+    _, fuller = store.next_download([])
+    start(store, release.id, fuller)
+
+    assert store.fail_download(release.id, "stalled", POLICY, now=40) == "done"
+
+    found = store.release(release.id)
+    assert (found.status, found.candidate_id, found.upgrade_from) == ("done", kept.id, 1)
+    assert found.next_attempt_at == 100
+
+
+def test_a_completed_upgrade_retires_the_old_copy(store):
+    release = add_one(store)
+    finished_with(store, release, "alice", upgrade_from=1)
+    store.record_search(release.id, [candidate("bob", names=("01.flac", "02.flac", "03.flac"))], POLICY, now=30)
+    _, fuller = store.next_download([])
+    start(store, release.id, fuller)
+
+    store.complete(release.id, now=50)
+
+    found = store.release(release.id)
+    assert (found.status, found.candidate_id, found.upgrade_from, found.completed_at) == ("done", fuller.id, None, 50)
+    assert {c.username: c.outcome for c in store.candidates(release.id)} == {"alice": "replaced", "bob": "done"}

@@ -8,7 +8,7 @@ from pathlib import Path
 from .folders import FolderCandidate, FolderFile
 from .releases import ReleaseSpec
 
-METADATA_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT"}
+ADDED_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT", "upgrade_from": "INTEGER"}
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
 SCHEMA = """
@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS releases (
     completed_at REAL,
     year INTEGER,
     label TEXT,
-    catno TEXT
+    catno TEXT,
+    upgrade_from INTEGER
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -109,6 +110,7 @@ class Release:
     year: int | None
     label: str | None
     catno: str | None
+    upgrade_from: int | None
 
     @property
     def spec(self) -> ReleaseSpec:
@@ -211,7 +213,7 @@ class Store:
         if not existing:
             return
 
-        for name, kind in METADATA_COLUMNS.items():
+        for name, kind in ADDED_COLUMNS.items():
             if name not in existing:
                 self.connection.execute(f"ALTER TABLE releases ADD COLUMN {name} {kind}")
 
@@ -324,7 +326,9 @@ class Store:
 
     def next_due(self, now: float) -> Release | None:
         row = self.connection.execute(
-            "SELECT * FROM releases WHERE status = 'pending' AND next_attempt_at <= ? ORDER BY attempts, id LIMIT 1",
+            "SELECT * FROM releases WHERE next_attempt_at <= ? "
+            "AND (status = 'pending' OR (status = 'done' AND upgrade_from IS NOT NULL)) "
+            "ORDER BY status = 'done', attempts, id LIMIT 1",
             (now,),
         ).fetchone()
         return to_release(row) if row else None
@@ -349,9 +353,21 @@ class Store:
     def schedule_retry(
         self, connection: sqlite3.Connection, release_id: int, reason: str, policy: RetryPolicy, now: float
     ) -> str:
-        attempts = connection.execute("SELECT attempts FROM releases WHERE id = ?", (release_id,)).fetchone()[0]
+        attempts, completed_at = connection.execute(
+            "SELECT attempts, completed_at FROM releases WHERE id = ?", (release_id,)
+        ).fetchone()
         exhausted = attempts >= policy.max_attempts
         delay = policy.backoff[min(max(attempts - 1, 0), len(policy.backoff) - 1)]
+
+        if completed_at is not None:
+            connection.execute(
+                "UPDATE releases SET status = 'done', next_attempt_at = ?, updated_at = ?, "
+                "candidate_id = (SELECT id FROM candidates WHERE release_id = ? AND outcome = 'done'), "
+                "upgrade_from = CASE WHEN ? THEN NULL ELSE upgrade_from END WHERE id = ?",
+                (now + delay, now, release_id, exhausted, release_id),
+            )
+            return "done"
+
         status = "given_up" if exhausted else "pending"
         connection.execute(
             "UPDATE releases SET status = ?, next_attempt_at = ?, last_error = ?, candidate_id = NULL, "
@@ -376,7 +392,8 @@ class Store:
                     "ON CONFLICT (release_id, username, folder) DO UPDATE SET rank = excluded.rank, "
                     "files = excluded.files, extension = excluded.extension, "
                     "has_free_slots = excluded.has_free_slots, queue_size = excluded.queue_size, "
-                    "upload_speed = excluded.upload_speed, outcome = NULL, outcome_reason = NULL",
+                    "upload_speed = excluded.upload_speed, outcome = NULL, outcome_reason = NULL "
+                    "WHERE candidates.outcome IS NOT 'done'",
                     (
                         release_id,
                         candidate.username,
@@ -453,15 +470,19 @@ class Store:
             "UPDATE releases SET progress_at = progress_at + ? WHERE status = 'downloading'", (seconds,)
         )
 
-    def complete(self, release_id: int, now: float) -> None:
+    def complete(self, release_id: int, now: float, upgrade_from: int | None = None, upgrade_at: float = 0) -> None:
         with self.transaction() as connection:
+            connection.execute(
+                "UPDATE candidates SET outcome = 'replaced' WHERE release_id = ? AND outcome = 'done'", (release_id,)
+            )
             connection.execute(
                 "UPDATE candidates SET outcome = 'done' WHERE id = (SELECT candidate_id FROM releases WHERE id = ?)",
                 (release_id,),
             )
             connection.execute(
-                "UPDATE releases SET status = 'done', completed_at = ?, updated_at = ?, last_error = NULL WHERE id = ?",
-                (now, now, release_id),
+                "UPDATE releases SET status = 'done', completed_at = ?, updated_at = ?, last_error = NULL, "
+                "upgrade_from = ?, attempts = 0, next_attempt_at = ? WHERE id = ?",
+                (now, now, upgrade_from, upgrade_at, release_id),
             )
 
     def fail_download(self, release_id: int, reason: str, policy: RetryPolicy, now: float) -> str:
