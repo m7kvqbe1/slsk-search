@@ -51,6 +51,25 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
 
 `slsk search FILE` searches each line once and writes ranked file matches to `results.json` and `results.csv` without downloading anything. Add `--download` to put the lines on the wanted list and run until they're done.
 
+## Release lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: slsk add
+    pending --> found: search finds matching folders
+    pending --> pending: nothing matched, wait 1 h, 4 h, 12 h, then daily
+    pending --> given_up: 8 searches without a match
+    found --> downloading: a slot is free
+    downloading --> found: source fails or stalls, next candidate
+    downloading --> pending: no candidates left
+    downloading --> done: every file arrived
+    done --> found: partial copy, fuller one found
+    found --> done: no fuller copy arrived, old one kept
+    given_up --> pending: slsk retry
+    pending --> skipped: slsk skip
+    skipped --> pending: slsk retry
+```
+
 ## How it decides
 
 - **Matching:** a folder only counts if the title appears as one unbroken run of words in the folder's own name (`EP`, `LP` and `and` are optional on both sides, so `&` and `and` read the same) and the artist appears in its path. Dotted initials are joined, so `B.G.` reads as `bg` and `F.T.N.W.O.` as `ftnwo`, and accents are ignored, so `Agnès` matches `agnes`. Short names are held to more:
