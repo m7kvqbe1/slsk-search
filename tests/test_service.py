@@ -544,3 +544,16 @@ def test_a_failed_upgrade_says_it_keeps_the_current_copy(store, config):
 
     assert store.release(release.id).status == "done"
     assert store.events()[0].message == "Burial - Kindred EP: dave Cancelled, keeping the 1-track copy"
+
+
+def test_each_search_of_a_release_takes_turns_between_its_wordings(store, config):
+    store.add([parse_release("Burial / Kode9 - Kindred EP")], now=0)
+    gateway = FakeGateway()
+    clock = Clock()
+    service = make_service(store, config, gateway, clock)
+
+    for _ in range(2):
+        run(service.search_next())
+        clock.now += 60
+
+    assert gateway.searched == ["Burial Kode9 Kindred EP", "Burial Kindred"]

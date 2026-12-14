@@ -127,3 +127,37 @@ def test_text_lines_with_nothing_to_search_for_are_reported(tmp_path):
 )
 def test_words_ignore_accents(text, expected):
     assert words(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "queries"),
+    [
+        ("Burial - Kindred", ["Burial Kindred"]),
+        ("Burial - Kindred EP", ["Burial Kindred EP", "Burial Kindred"]),
+        ("AJ Sound - The Block E.P.", ["AJ Sound The Block E.P.", "AJ Sound The Block"]),
+        (
+            "Adam Marshall / Matt Maaskant - Vamp / Outside The Cave",
+            ["Adam Marshall Matt Maaskant Vamp Outside The Cave", "Adam Marshall Vamp"],
+        ),
+        (
+            "Behind The Groove Ft Carla Prather - What You Gonna Do About It?",
+            [
+                "Behind The Groove Ft Carla Prather What You Gonna Do About It?",
+                "Behind The Groove What You Gonna Do About It?",
+            ],
+        ),
+        (
+            "Ben Jenkins, Adam Arthur, Jackson Lee - Memphis Trax",
+            ["Ben Jenkins, Adam Arthur, Jackson Lee Memphis Trax", "Ben Jenkins Memphis Trax"],
+        ),
+        (
+            "2nd Shift - Somethin' Else (Remixes by Derrick Carter & Freaks)",
+            ["2nd Shift Somethin' Else (Remixes by Derrick Carter Freaks)", "2nd Shift Somethin' Else"],
+        ),
+        ("Cassandra Wilson - Vodou EP (Pt. 1 & 2)", ["Cassandra Wilson Vodou EP (Pt. 1 2)", "Cassandra Wilson Vodou"]),
+        ("Various - 7S Collective", ["Various 7S Collective", "7S Collective"]),
+        ("Unknown Artist - Running Up That Hill", ["Unknown Artist Running Up That Hill", "Running Up That Hill"]),
+    ],
+)
+def test_a_release_has_a_core_wording_to_search_for_as_well(line, queries):
+    assert parse_release(line).queries == queries

@@ -9,6 +9,11 @@ from .queries import normalise_query, parse_queries, read_text
 UNSAFE_PATH_CHARACTERS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 TOKEN = re.compile(r"[^\W_]+")
 UNDECOMPOSABLE = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th"})
+OTHER_CREDITS = re.compile(r"(?:\s+/\s+|\s*&|\s*,|\s+(?:feat|ft|featuring|vs|presents|pres)\b\.?\s).*$", re.IGNORECASE)
+OTHER_SIDES = re.compile(r"\s+/\s+.*$")
+BRACKETED = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+PLACEHOLDER_NAMES = frozenset({"various", "various artists", "va", "unknown artist", "unknown"})
+RECORD_FORMATS = frozenset({"ep", "lp"})
 DOTTED_INITIALS = re.compile(r"(?<![^\W_])(?:[^\W\d_]\.)+[^\W\d_]?(?![^\W_])")
 DISCOGS_SUFFIX = re.compile(r"\s*\(\d+\)$|\*$")
 TEXT_FIELDS = ("label", "catno")
@@ -30,6 +35,14 @@ class ReleaseSpec:
     @property
     def query(self) -> str:
         return normalise_query(f"{self.artist} {self.title}")
+
+    @property
+    def queries(self) -> list[str]:
+        artist = "" if self.artist.casefold() in PLACEHOLDER_NAMES else OTHER_CREDITS.sub("", self.artist)
+        title = BRACKETED.sub(" ", OTHER_SIDES.sub("", self.title))
+        kept = [word for word in title.split() if re.sub(r"[^a-z]", "", word.casefold()) not in RECORD_FORMATS]
+        core = normalise_query(" ".join([artist, *kept]))
+        return list(dict.fromkeys(query for query in (self.query, core) if query))
 
     @property
     def directory_name(self) -> str:

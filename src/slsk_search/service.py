@@ -91,7 +91,8 @@ class Service:
             self.log(release.id, "skipped", f"{release.line}: nothing to search for")
             return release
 
-        results = await self.gateway.search(release.spec.query, self.config.search_window)
+        queries = release.spec.queries
+        results = await self.gateway.search(queries[release.attempts % len(queries)], self.config.search_window)
         ranked = rank_folders(
             release.spec, results, self.config.formats, self.config.min_bitrate, self.config.max_candidates
         )
