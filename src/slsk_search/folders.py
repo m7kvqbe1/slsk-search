@@ -431,9 +431,28 @@ def names_placeholder(artist: list[str], found: set[str]) -> bool:
     return bool(found & VARIOUS_WORDS) if various else set(artist) <= found
 
 
-def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate) -> bool:
+def outside_title(folder: str, title: list[str]) -> set[str]:
+    *above, own = folder.split("\\")
+    found = core(words(own))
+    start = next((index for index in range(len(found)) if title and found[index : index + len(title)] == title), None)
+    kept = found if start is None else found[:start] + found[start + len(title) :]
+    return tokens(" ".join(above)) | set(kept)
+
+
+def named_outside_title(artist: list[str], title: list[str], folder: str) -> bool:
+    named = artist[1:] if artist[0] == "the" else artist
+    return (
+        len(named) < 2
+        or is_weak(artist)
+        or has_run(title, named)
+        or has_run(words(folder), named)
+        or set(named) <= outside_title(folder, title)
+    )
+
+
+def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate, title: list[str] = ()) -> bool:
     if artist not in PLACEHOLDER_ARTISTS:
-        return artist_present(artist, candidate)
+        return artist_present(artist, candidate) and named_outside_title(core(artist), list(title), candidate.folder)
 
     label = words(release.label or "")
     return (
@@ -491,7 +510,7 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
         "title not in the folder name": not alone and not has_run(name, title),
         "one-word title not opening a part": not alone
         and (not placed or (len(title) == 2 and title[0] == "the" and inside_another_title(raw, title, artist))),
-        "artist not in the path": not credited(release, artist, candidate),
+        "artist not in the path": not credited(release, artist, candidate, title),
     }
     return next((reason for reason, failed in reasons.items() if failed), None)
 

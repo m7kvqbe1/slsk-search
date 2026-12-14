@@ -180,6 +180,23 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         (".g - The Raw EP", "@@x\\Music\\.g\\The Raw EP", True),
         (".g - Chicken Coma", "@@x\\1 a 9\\(.G)\\Chicken Coma_2", True),
         (".g - Chicken Coma", "@@x\\G\\Gearbox\\Chicken Coma", False),
+        (
+            "DJ Sneak - Sneak Preview EP",
+            "@@x\\Music\\DJ SS\\DJ SS - The Sound of The Future Sneak Preview EP FLAC",
+            False,
+        ),
+        ("DJ Sneak - Sneak Preview EP", "@@x\\Music\\DJ Sneak - Sneak Preview EP (1994)", True),
+        ("DJ Sneak - Sneak Preview EP", "@@x\\Music\\DJ Sneak\\Sneak Preview EP", True),
+        (
+            "Age Of Love - The Age Of Love (The Jam & Spoon Mixes)",
+            "@@x\\MUSIC\\JAM & SPOON\\[1992] The Age of Love (The Jam & Spoon Mixes)",
+            True,
+        ),
+        (
+            "The Cult - The Mail Must Go Through",
+            "@@x\\Archival\\Cult - The Mail Must Go Through LP [Orig. 1976] (Mad About Records, 2021)",
+            True,
+        ),
         ("Burial - Kindred EP", "@@x\\Burial - Kindred [Hyperdub 2012]", True),
         ("Burial - Kindred EP", "@@x\\Burial\\Kindred Spirits EP", True),
         ("Burial - Kindred EP", "@@x\\Burial\\EP Collection - Kindred", True),
