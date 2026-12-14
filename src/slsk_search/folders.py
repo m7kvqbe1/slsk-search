@@ -52,6 +52,7 @@ SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
+IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
 TRAILING_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -214,7 +215,14 @@ def compact(text: str) -> str:
 
 
 def names_catalogue_number(catno: str | None, folder: str) -> bool:
-    return bool(catno) and len(compact(catno)) >= 4 and compact(catno) in compact(folder)
+    number = compact(catno or "")
+    path = compact(IDENTIFIER.sub(" ", folder))
+    return len(number) >= 4 and any(
+        not (number[-1].isdigit() and path[end : end + 1].isdigit())
+        and not (number[0].isdigit() and path[start - 1 : start].isdigit())
+        for start in (match.start() for match in re.finditer(re.escape(number), path))
+        for end in [start + len(number)]
+    )
 
 
 def is_placeholder(artist: list[str], title: list[str]) -> bool:
@@ -297,6 +305,12 @@ def titled_segment(name: str, title: list[str], extras: frozenset[str] = frozens
     )
 
 
+def only_extras_before(raw: str, title: list[str], extras: frozenset[str]) -> bool:
+    segments = [after_numbers(core(words(segment))) for segment in SEGMENT.split(raw)]
+    index = next((index for index, found in enumerate(segments) if found[: len(title)] == title), len(segments))
+    return all(word.isdigit() or is_tag_word(word) or word in extras for found in segments[:index] for word in found)
+
+
 def stands_alone(release: ReleaseSpec, raw: str, title: list[str]) -> bool:
     extras = PLACEHOLDER_WORDS | set(words(release.label or "")) | set(words(release.catno or ""))
     found = core(words(raw))
@@ -305,7 +319,7 @@ def stands_alone(release: ReleaseSpec, raw: str, title: list[str]) -> bool:
     )
     rest = found[start:]
     alone = rest[: len(title)] == title and all(is_tag_word(word) or word in extras for word in rest[len(title) :])
-    return alone or titled_segment(raw, title, extras)
+    return alone or (titled_segment(raw, title, extras) and only_extras_before(raw, title, extras))
 
 
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:

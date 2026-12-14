@@ -925,3 +925,26 @@ def test_a_trailing_bracket_in_the_title_can_go_when_the_catalogue_number_is_the
 )
 def test_a_numbered_folder_that_skips_tracks_is_missing_some(names, skipped):
     assert skips_tracks(names) is skipped
+
+
+@pytest.mark.parametrize(
+    ("title", "catno", "label", "folder", "matched"),
+    [
+        ("Inertia #1", "inertia-1", "Ann Aimee", "Music\\T\\The Gandharvas\\A Soap Bubble and Inertia - 1995", False),
+        ("Inertia #1", "inertia-1", "Ann Aimee", "Music\\VA\\Inertia #1", True),
+        (
+            "BD01",
+            "BD01",
+            "Big Doint",
+            "music\\Jamiroquai_(mbid:f4857fb9-e255-4dc6-bd01-e4ca7cc68544)\\Travelling Without Moving_1996_FLAC",
+            False,
+        ),
+        ("BD01", "BD01", "Big Doint", "music\\Big Doint\\[BD01] Various - BD01", True),
+        ("Acid Tracks", "TX5003", "Trax Records", "@@x\\HDD\\Phuture - Acid Tracks (Trax Records)", False),
+        ("Acid Tracks", "TX5003", "Trax Records", "@@x\\HDD\\Trax Records - Acid Tracks", True),
+        ("Necessary Pieces 2", "NT014LP", "Nonplus", "Lossy\\!sorting\\[NT014LP - 2000] Necessary Pieces 2", True),
+    ],
+)
+def test_a_various_release_needs_more_than_a_title_that_happens_to_be_there(title, catno, label, folder, matched):
+    release = ReleaseSpec(f"Various - {title}", "Various", title, label=label, catno=catno)
+    assert (mismatch(release, FolderCandidate("alice", f"@@x\\{folder}", (), True, 0, 0)) is None) is matched
