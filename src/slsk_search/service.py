@@ -41,6 +41,13 @@ def remembered(file: StoredFile) -> TransferStatus | None:
     return TransferStatus(file.state, file.bytes, file.reason) if file.state == "complete" else None
 
 
+def on_disk(file: StoredFile) -> TransferStatus | None:
+    local = Path(file.local_path)
+    return (
+        TransferStatus("complete", file.size, None) if local.is_file() and local.stat().st_size == file.size else None
+    )
+
+
 def upgrading(release: Release) -> bool:
     return release.completed_at is not None
 
@@ -271,7 +278,8 @@ class Service:
     async def refresh(self, download: Download) -> list[TransferStatus]:
         username = download.candidate.username
         statuses = [
-            self.gateway.transfer_status(username, file.remote_path) or remembered(file) for file in download.files
+            remembered(file) or on_disk(file) or self.gateway.transfer_status(username, file.remote_path)
+            for file in download.files
         ]
 
         for file, status in zip(download.files, statuses):

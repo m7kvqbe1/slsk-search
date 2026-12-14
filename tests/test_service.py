@@ -570,3 +570,32 @@ def test_a_lone_copy_that_skips_track_numbers_is_kept_and_searched_for_again(sto
 
     release = store.releases()[0]
     assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 2, clock.now + 60)
+
+
+def test_a_finished_file_the_peer_sends_again_still_counts_as_finished(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    first, second = list(gateway.transfers)
+    gateway.transfers[first] = TransferStatus("complete", 5_000_000, None)
+    run(service.monitor())
+
+    gateway.transfers[first] = TransferStatus("queued", 5_000_000, None)
+    gateway.transfers[second] = TransferStatus("complete", 5_000_000, None)
+    run(service.monitor())
+
+    assert store.releases()[0].status == "done"
+
+
+def test_a_file_already_on_disk_at_full_size_counts_as_finished(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice", ("01 Kindred.flac",))]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    for _, _, local in gateway.queued:
+        Path(local).parent.mkdir(parents=True, exist_ok=True)
+        Path(local).write_bytes(b"x" * 5_000_000)
+    gateway.set_all("alice", "queued", 5_000_000)
+
+    run(service.monitor())
+
+    assert store.releases()[0].status == "done"
