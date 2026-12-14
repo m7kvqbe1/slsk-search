@@ -258,6 +258,14 @@ def is_tag_word(word: str) -> bool:
     return word in TAG_WORDS or any(character.isdigit() for character in word)
 
 
+def closes_a_part(name: str, title: list[str]) -> bool:
+    return any(
+        part[start : start + len(title)] == title and all(is_tag_word(word) for word in part[start + len(title) :])
+        for part in (core(words(segment)) for segment in SEGMENT.split(name))
+        for start in range(len(part) - len(title) + 1)
+    )
+
+
 def titled_segment(name: str, title: list[str], extras: frozenset[str] = frozenset()) -> bool:
     segments = [after_numbers(core(words(segment))) for segment in SEGMENT.split(name)]
     return any(
@@ -432,7 +440,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
         return "title not on its own under a placeholder artist"
 
     if is_weak(title):
-        matched = together or (alone and artist_present(artist, candidate))
+        matched = (together and closes_a_part(raw, title)) or (alone and artist_present(artist, candidate))
         return None if matched else "short title not next to the artist"
 
     if title != artist and title[: len(artist)] == artist:

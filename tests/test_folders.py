@@ -158,6 +158,7 @@ def test_release_title_must_be_in_the_folders_own_name(folder, matches):
         (".g - #4", "@@x\\G:\\_Soundtracks\\Castle\\Сезон 4 (2011-2012)", False),
         (".g - #4", "@@x\\B\\B.G\\B.G. - Ply It How It Go Vol. 4 - 2006", False),
         (".g - #4", "@@x\\Music\\.g\\4 Seasons", False),
+        (".g - #4", "@@x\\Grohl Music\\R.O.A.\\G 4 Life", False),
         (".g - #4", "@@x\\The Rebel\\[2020-04-01] I Am Sorry About My Hair Smoke Trak Cigarets G 4 F-ort", False),
         (".g - #4", "@@x\\Music\\[2014] .g - #4", True),
         (".g - #4", "@@x\\Music\\.g - #4 (2014)", True),
