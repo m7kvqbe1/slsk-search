@@ -843,3 +843,16 @@ def test_a_split_release_needs_only_one_of_its_artists(line, folder, reason):
 )
 def test_a_short_artist_can_be_followed_by_a_year_or_spelt_without_separators(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\new_music\\Ed Davenport - Head Channel [COUNTER005]", None),
+        ("@@x\\new_music\\Ed Davenport - Head Channel [COUNTER006]", "title not in the folder name"),
+        ("@@x\\new_music\\Someone Else - Head Channel [COUNTER005]", "title not in the folder name"),
+    ],
+)
+def test_a_title_that_is_the_catalogue_number_can_be_a_tag(folder, reason):
+    release = ReleaseSpec("Ed Davenport - Counter005", "Ed Davenport", "Counter005", catno="COUNTER005")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

@@ -479,8 +479,20 @@ def credits(release: ReleaseSpec) -> list[ReleaseSpec]:
     return [release, *(replace(release, artist=artist) for artist in artists if len(artists) > 1)]
 
 
+def titled_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return (
+        compact(release.title) == compact(release.catno or "")
+        and names_catalogue_number(release.catno, candidate.folder)
+        and credited(release, words(release.artist), candidate)
+    )
+
+
 def matches_as_credited(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
-    return named_mismatch(release, candidate) is None or sides_match(release, candidate)
+    return (
+        named_mismatch(release, candidate) is None
+        or sides_match(release, candidate)
+        or titled_by_catalogue_number(release, candidate)
+    )
 
 
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
