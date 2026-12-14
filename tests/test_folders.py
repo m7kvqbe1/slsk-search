@@ -8,6 +8,7 @@ from slsk_search.folders import (
     rank_folders,
     rejected_folders,
     single_format,
+    skips_tracks,
     split_remote_path,
     to_folder_file,
 )
@@ -902,3 +903,25 @@ def test_a_trailing_bracket_in_the_title_can_go_when_the_catalogue_number_is_the
         "Gecko - Just Close Your Eyes (2002 Rework)", "Gecko", "Just Close Your Eyes (2002 Rework)", catno=catno
     )
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("names", "skipped"),
+    [
+        (["02 Falling In The Right Place.mp3", "03 Good Year, Get High.mp3", "04 Other Way Around.mp3"], True),
+        (["04 - Never Leave (original mix).mp3", "05 - Never Leave (pressure dub).mp3"], True),
+        (["01 Dawn.flac", "02 Eyes In Clouds.flac", "04 Nightfall.flac"], True),
+        (["01 Dawn.flac", "02 Eyes In Clouds.flac", "03 New Day.flac"], False),
+        (["1-01 This Music Part 2.flac", "1-02 Real Right.flac", "1-03 This Music Part 1.flac"], False),
+        (["01-boris_werner--set_it_off-dh.mp3", "02-boris_werner--in_the_beesmunt-dh.mp3"], False),
+        (["a1 - motion.flac", "b1 - stop that groove girl.flac", "b2 - bohicon funk.flac"], False),
+        (["Mythos.mp3", "No Mind.mp3", "Secrets.mp3"], False),
+        (["02 Loner.flac", "Spirals.mp3"], False),
+        (["1.01. Aril Brikha - Groove.mp3", "1.03. Aril Brikha - Wayback.mp3"], False),
+        (["01 Wavejumper 1.mp3", "01 Wavejumper.mp3", "02 Countdown Has Begun.mp3"], False),
+        (["00-Miki - Friends In Kampala.mp3", "00-Miki - Space Time.mp3"], False),
+        (["00 - Backtracking (Schatrax Mix).mp3", "01 - Backtracking.mp3", "02 - Juan Two Five.mp3"], False),
+    ],
+)
+def test_a_numbered_folder_that_skips_tracks_is_missing_some(names, skipped):
+    assert skips_tracks(names) is skipped

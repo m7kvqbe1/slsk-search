@@ -50,6 +50,8 @@ VARIOUS_WORDS = frozenset({"various", "va"})
 PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
+TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
+DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
 TRAILING_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -548,6 +550,17 @@ def rejection(
         "below the minimum bitrate": candidate.bitrate is not None and candidate.bitrate < min_bitrate,
     }
     return mismatch(release, candidate) or next((reason for reason, failed in reasons.items() if failed), None)
+
+
+def skips_tracks(names: list[str]) -> bool:
+    numbers = [TRACK_NUMBER.match(name) for name in names]
+    found = sorted(int(number[1]) for number in numbers if number)
+    one_disc = not any(DISC_AND_TRACK.match(name) for name in names)
+    return (
+        one_disc
+        and len(names) == len(found) == len(set(found))
+        and found not in (list(range(len(found))), list(range(1, len(found) + 1)))
+    )
 
 
 def is_partial(tracks: int, copies: list[int]) -> bool:

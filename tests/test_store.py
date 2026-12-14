@@ -337,3 +337,11 @@ def test_copies_that_no_longer_match_do_not_make_a_release_partial(store):
     store.complete(release.id, now=10)
 
     assert store.partials() == []
+
+
+def test_partials_include_a_lone_copy_that_skips_track_numbers(store):
+    skipping, whole = add_one(store), add_one(store, "Burial - Truant")
+    finished_with(store, skipping, "alice", names=("02 Loner.flac", "03 Rain.flac"))
+    finished_with(store, whole, "bob", names=("01 Truant.flac", "02 Rough Sleeper.flac"))
+
+    assert store.partials() == [skipping.id]
