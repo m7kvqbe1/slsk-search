@@ -151,7 +151,7 @@ def configure_service_logging(config: Config, verbose: bool, console: TextIO = s
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     file_handler = RotatingFileHandler(config.logs_dir / "service.log", maxBytes=10_000_000, backupCount=5)
     console_handler = logging.StreamHandler(console)
-    console_handler.setLevel(logging.INFO if console.isatty() else logging.ERROR)
+    console_handler.setLevel(logging.INFO if console.isatty() else logging.CRITICAL)
 
     for handler in (file_handler, console_handler):
         handler.setFormatter(formatter)

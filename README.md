@@ -45,7 +45,7 @@ uv run slsk service restart                # e.g. after pulling new code
 uv run slsk service uninstall              # stops it; shutting down cleanly takes a few seconds
 ```
 
-Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about 10 days). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets errors and crashes.
+Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about 10 days). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets crashes, since errors are already in `service.log` and it isn't rotated.
 
 ### One-off searches
 

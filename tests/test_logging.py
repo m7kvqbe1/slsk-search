@@ -29,13 +29,14 @@ def emit_samples():
     logging.getLogger("aioslsk.network").warning("failed to fulfill ConnectToPeer request")
     logging.getLogger("aioslsk.network").error("listening port gone")
     logging.getLogger("slsk_search.service").info("searched: A - One")
+    logging.getLogger("slsk_search.service").critical("service stopped")
 
 
 @pytest.mark.parametrize(
     ("interactive", "console_lines"),
     [
-        (False, ["listening port gone"]),
-        (True, ["listening port gone", "searched: A - One"]),
+        (False, ["service stopped"]),
+        (True, ["listening port gone", "searched: A - One", "service stopped"]),
     ],
 )
 def test_service_logging_keeps_peer_noise_out(tmp_path, interactive, console_lines):
