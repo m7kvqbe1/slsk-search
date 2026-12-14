@@ -87,6 +87,7 @@ stateDiagram-v2
   - a title that's just the catalogue number, like `Counter005`, also counts when the number is anywhere in the path, even as a tag (`Ed Davenport - Head Channel [COUNTER005]`), as long as the artist is there too
   - a split release, like `Monophonics / Destruments`, only needs one of its artists in the path, as long as the title is there too
   - a two-sided title, like `Escape To Nowhere / Breath Control`, also counts when every side is in the folder name in any order (`Breath Control_Escape To Nowhere`), or one side is and the catalogue number is in the path (`[frr 002] … - breath control`); one side on its own could be an album, so it doesn't count
+  - a folder whose every file is an acapella or DJ pool edit, like a lone `07 The Way We Used To (Acapella Mix).mp3`, doesn't count unless the title asks for one
   - a `CD2`, `Disc 3` or later disc folder on its own is only part of a set, so it doesn't count; `CD1` does
   - a volume or part number in the folder name (`Vol.2`, `Pt 1`, `Part II`) must also be in the title, so `Pepper Exchange EP` doesn't take `Pepper Exchange Vol.2`
   - every stored candidate is checked again just before it's downloaded, and downloads in progress are checked as they run, so a tightened rule also applies to folders found earlier

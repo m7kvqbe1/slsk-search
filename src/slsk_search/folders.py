@@ -495,9 +495,18 @@ def matches_as_credited(release: ReleaseSpec, candidate: FolderCandidate) -> boo
     )
 
 
+def only_dj_edits(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return (
+        bool(candidate.files)
+        and not tokens(release.title) & DJ_EDIT_WORDS
+        and all(tokens(file.name) & DJ_EDIT_WORDS for file in candidate.files)
+    )
+
+
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     reason = named_mismatch(release, candidate)
-    return None if reason and any(matches_as_credited(credit, candidate) for credit in credits(release)) else reason
+    named = None if reason and any(matches_as_credited(credit, candidate) for credit in credits(release)) else reason
+    return named or ("only DJ edits" if only_dj_edits(release, candidate) else None)
 
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:

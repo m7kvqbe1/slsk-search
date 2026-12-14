@@ -856,3 +856,32 @@ def test_a_short_artist_can_be_followed_by_a_year_or_spelt_without_separators(li
 def test_a_title_that_is_the_catalogue_number_can_be_a_tag(folder, reason):
     release = ReleaseSpec("Ed Davenport - Counter005", "Ed Davenport", "Counter005", catno="COUNTER005")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "own_name", "names", "reason"),
+    [
+        (
+            "Cevin Fisher - The Way We Used To",
+            "The Way We Used To",
+            ["07 The Way We Used To (Acapella Mix).mp3"],
+            "only DJ edits",
+        ),
+        (
+            "Cevin Fisher - The Way We Used To",
+            "The Way We Used To",
+            ["01 The Way We Used To (Original Mix).mp3", "07 The Way We Used To (Acapella Mix).mp3"],
+            None,
+        ),
+        (
+            "Cevin Fisher - The Way We Used To (Acapella)",
+            "The Way We Used To (Acapella)",
+            ["07 The Way We Used To (Acapella Mix).mp3"],
+            None,
+        ),
+    ],
+)
+def test_a_folder_of_nothing_but_dj_edits_is_not_the_release(line, own_name, names, reason):
+    folder = f"@@x\\Music\\Cevin Fisher\\{own_name}"
+    files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, files, True, 0, 0)) == reason
