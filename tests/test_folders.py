@@ -603,3 +603,16 @@ def test_placeholder_names_need_the_catalogue_number(artist, title, catno, folde
 def test_titles_under_a_placeholder_artist_must_stand_on_their_own(artist, title, label, catno, folder, reason):
     release = ReleaseSpec(f"{artist} - {title}", artist, title, label=label, catno=catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("artist", "title", "folder"),
+    [
+        ("Various", "Denham Audio & Friends", "@@x\\Various\\Denham Audio and Friends"),
+        ("Denham Audio", "Denham Audio And Friends", "@@x\\Denham Audio\\Denham Audio & Friends"),
+        ("Sade", "Couldn't Love You More / Give It Up", "@@x\\Sade\\Couldn't Love You More and Give It Up"),
+    ],
+)
+def test_ampersand_and_and_are_the_same_word(artist, title, folder):
+    release = ReleaseSpec(f"{artist} - {title}", artist, title)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None
