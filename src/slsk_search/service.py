@@ -209,7 +209,11 @@ class Service:
 
         self.remove_local_files(download)
         status = self.store.fail_download(download.release.id, reason, self.policy, self.clock())
-        next_step = {"found": "trying next source", "pending": "searching again later"}.get(status, "giving up")
+        next_step = {
+            "found": "trying next source",
+            "pending": "searching again later",
+            "done": f"keeping the {download.release.upgrade_from}-track copy",
+        }.get(status, "giving up")
         self.log(
             download.release.id,
             "failed",

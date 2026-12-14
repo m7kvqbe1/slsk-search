@@ -530,3 +530,17 @@ def test_a_finished_upgrade_replaces_the_kept_copy_and_moves_it_aside(store, con
     assert (found.status, found.upgrade_from) == ("done", None)
     assert {Path(file.local_path).parent for file in store.files(found.candidate_id)} == {final}
     assert store.events()[0].message == "Burial - Kindred EP: 3 files, replacing the 1-track copy"
+
+
+def test_a_failed_upgrade_says_it_keeps_the_current_copy(store, config):
+    release = kept_partial(store, config)
+    gateway = FakeGateway(results={QUERY: [kindred("dave", THREE_TRACKS)]})
+    service = make_service(store, config, gateway)
+    run(service.search_next())
+    run(service.start_downloads())
+
+    gateway.set_all("dave", "failed", reason="Cancelled")
+    run(service.monitor())
+
+    assert store.release(release.id).status == "done"
+    assert store.events()[0].message == "Burial - Kindred EP: dave Cancelled, keeping the 1-track copy"
