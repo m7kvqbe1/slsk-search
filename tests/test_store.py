@@ -299,7 +299,7 @@ def test_upgrade_flags_done_releases_with_the_tracks_they_hold(store):
 
 
 def test_partials_are_done_releases_with_fewer_tracks_than_most_copies(store):
-    partial, whole = add_one(store, "A - One"), add_one(store, "B - Two")
+    partial, whole = add_one(store), add_one(store, "Burial - Truant")
     three = ("01.flac", "02.flac", "03.flac")
     store.record_search(
         partial.id,
@@ -317,3 +317,23 @@ def test_partials_are_done_releases_with_fewer_tracks_than_most_copies(store):
     finished_with(store, whole, "dave", names=("01.flac", "02.flac"))
 
     assert store.partials() == [partial.id]
+
+
+def test_copies_that_no_longer_match_do_not_make_a_release_partial(store):
+    release = add_one(store)
+    best_of = "@@x\\Burial\\Kindred EP - The Best Of Burial"
+    store.record_search(
+        release.id,
+        [
+            candidate("alice", names=("01.flac",)),
+            candidate("bob", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
+            candidate("carol", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
+        ],
+        POLICY,
+        now=0,
+    )
+    _, first = store.next_download([])
+    start(store, release.id, first)
+    store.complete(release.id, now=10)
+
+    assert store.partials() == []

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .folders import FolderCandidate, FolderFile, is_partial
+from .folders import FolderCandidate, FolderFile, is_partial, matches_release
 from .releases import ReleaseSpec
 
 ADDED_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT", "upgrade_from": "INTEGER"}
@@ -553,15 +553,20 @@ class Store:
     def upgrading(self) -> int:
         return self.connection.execute("SELECT COUNT(*) FROM releases WHERE upgrade_from IS NOT NULL").fetchone()[0]
 
+    def copy_sizes(self, release: Release) -> list[int]:
+        return [
+            len(candidate.files)
+            for candidate in self.candidates(release.id)
+            if candidate.outcome != "rejected"
+            and matches_release(release.spec, FolderCandidate(candidate.username, candidate.folder, (), True, 0, 0))
+        ]
+
     def partials(self) -> list[int]:
         return [
             release.id
             for release in self.releases(["done"])
             if release.candidate_id is not None
-            and is_partial(
-                len(self.files(release.candidate_id)),
-                [len(candidate.files) for candidate in self.candidates(release.id) if candidate.outcome != "rejected"],
-            )
+            and is_partial(len(self.files(release.candidate_id)), self.copy_sizes(release))
         ]
 
     def downloaded_bytes(self) -> int:

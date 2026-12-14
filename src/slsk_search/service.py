@@ -223,10 +223,7 @@ class Service:
         release = download.release
         replaced = upgrading(release) and self.swap_in(download)
         tracks = len(download.files)
-        copies = [
-            len(candidate.files) for candidate in self.store.candidates(release.id) if candidate.outcome != "rejected"
-        ]
-        upgrade_from = tracks if is_partial(tracks, copies) else None
+        upgrade_from = tracks if is_partial(tracks, self.store.copy_sizes(release)) else None
         upgrade_at = self.clock() + self.policy.backoff[0] if upgrade_from else 0
         self.store.complete(release.id, self.clock(), upgrade_from, upgrade_at)
         detail = f", replacing the {release.upgrade_from}-track copy" if replaced else ""
