@@ -31,6 +31,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 | `slsk list --status given_up --json` | Lists releases, optionally by status (`pending`, `found`, `downloading`, `done`, `given_up`, `skipped`) |
 | `slsk retry ID… --json` / `slsk retry --given-up --json` | Clears attempts and searches again straight away |
 | `slsk skip ID… --json` | Stops looking for a release |
+| `slsk upgrade ID… --json` / `slsk upgrade --partials --json` | Looks for a fuller copy of finished releases; the old copy is moved to `<downloads>-replaced` |
 | `slsk search FILE` | One-off search report (JSON + CSV), useful for trying alternative wording |
 | `slsk service install --keep-awake` / `restart` / `status` / `uninstall` | Manages the launchd agent |
 | `slsk watch` | Live terminal dashboard. It's interactive and meant for the user, so don't run it yourself |
@@ -42,6 +43,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 - A failed source, one that hasn't started sending within `start_timeout` (default 20 min), or one that stalls once started (`stall_timeout`, default 1 h) is dropped and the next candidate starts. Up to `max_active_releases` (20) are in flight at once, most of them waiting in users' upload queues, so `downloading` with 0 bytes is normal.
 - When no candidates are left, or none matched, the release goes back to `pending` with a backoff (1 h, 4 h, 12 h, then daily). In `status` these show as `problems` with `status: waiting`.
 - After `max_attempts` searches (default 8) it becomes `given_up`.
+- A release that finishes with fewer tracks than most copies seen stays `done` but keeps being searched for a fuller copy (`totals.upgrading` in the status). While a fuller copy downloads, the release shows as `found`/`downloading`, so `done` can dip briefly; a failed upgrade returns it to `done`.
 - A folder only matches when the title appears unbroken in the folder's own name and the artist in its path (short titles like `#4` and one-letter artists like `.g` must sit right next to each other; see the README). Stray words in the title, like "(Remastered)" or label names, are the usual reason a release is never found. `EP` and `LP` don't matter.
 - If a finished release turns out to be the wrong record, stop the service, tell the user, and don't delete anything in their music folder without asking.
 

@@ -25,6 +25,7 @@ uv run slsk watch                # live dashboard in the terminal
 uv run slsk list --status given_up
 uv run slsk retry --given-up     # search again for everything that was given up
 uv run slsk skip 12 15           # stop looking for these releases
+uv run slsk upgrade --partials   # look for fuller copies of releases that came in partial (or give ids)
 ```
 
 A JSON list looks like this. `artist` and `title` are required; `year`, `label` and `catno` are optional and kept with the release:
@@ -71,6 +72,7 @@ Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own acti
 - **Downloads:** up to `max_active_releases` (20) releases are in flight at once, never two from the same user. Most of them sit in a user's upload queue; they download whenever that user frees a slot, as with any Soulseek client.
 - **Failures:** a source that fails, doesn't send its first bytes within `start_timeout` (20 minutes), or stops sending for `stall_timeout` (1 hour), is dropped along with its partial files and that user's other copies of the release, and the next candidate starts. When none are left, the release waits (`retry_backoff`: 1 h, 4 h, 12 h, then daily) and is searched again. After `max_attempts` (8) searches it is marked `given_up`.
 - **Pacing:** searches run one at a time, `search_interval` (30 s) apart. The server throttles accounts that search too often, so keep it that way. A list of 1,000 releases takes about 14 hours to search once.
+- **Partial copies:** a release that finishes with fewer tracks than most of the copies seen is kept, but stays on the search schedule (`retry_backoff`, up to `max_attempts` searches) looking for a copy with more tracks. A fuller copy downloads into `.upgrades` inside the downloads folder; once it's complete, the old copy is moved to a `-replaced` folder next to the downloads folder (`~/Music/Soulseek-replaced` by default) and the new one takes its place. Nothing is deleted. If the fuller copy fails, the release goes back to `done` with the copy it had. While an upgrade is downloading, the release counts as `found` or `downloading` rather than `done`. `slsk upgrade` puts finished releases on this schedule by hand.
 - **Restarts:** unfinished files resume from where they stopped. Time the service was down doesn't count towards `start_timeout` or `stall_timeout`.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
 - **Rejected folders:** when a search finds nothing usable, the folders that came back (up to 50, closest to the release first) are kept in the `rejected_folders` table with the reason each was turned down, such as `sequel`, `title not in the folder name` or `below the minimum bitrate`. Later searches update them, so the table builds up a picture of what's out there for releases that are hard to find.
