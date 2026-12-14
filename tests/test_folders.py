@@ -699,3 +699,19 @@ def test_a_missing_lossy_bitrate_is_worked_out_from_size_and_duration(name, size
 )
 def test_a_one_word_artist_in_the_folder_name_must_open_a_part(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        ("Mark Farina - Mushroom Jazz", "Music\\Mark Farina\\Tribe Sampler Mushroom Jazz (2025)", "compilation"),
+        ("Mark Farina - Mushroom Jazz", "Music\\Mark Farina\\Mushroom Jazz (1992)", None),
+        (
+            "Various - Anniversary Sampler 04",
+            "Various\\Various - 2022 - Anniversary Sampler 04 [Gestalt Records]",
+            None,
+        ),
+    ],
+)
+def test_a_sampler_only_counts_when_the_title_says_so(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason

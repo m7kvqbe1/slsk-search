@@ -309,7 +309,8 @@ def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
         or is_numbered_sequel(raw, following, title),
         "alias": preceding == "aka",
         "compilation": ("collection" not in title and has_run(name, [*title, "collection"]))
-        or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES),
+        or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES)
+        or ("sampler" in name and "sampler" not in title),
         "parts or stems": bool(set(name) & PARTS_WORDS) and not set(title) & PARTS_WORDS,
         "remix, live or bundle": any(
             set(name) & markers and not set(title) & markers for markers in (REMIX_WORDS, LIVE_WORDS, COLLECTION_WORDS)
