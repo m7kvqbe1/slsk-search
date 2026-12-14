@@ -28,6 +28,7 @@ from .store import Download, Release, RetryPolicy, Store, StoredCandidate, Store
 logger = logging.getLogger(__name__)
 
 MONITOR_INTERVAL = 5
+GATEWAY_TIMEOUT = 60
 UPGRADES_DIR = ".upgrades"
 IDLE_SEARCH_POLL = 30
 FAILED_STATES = frozenset({"failed", "aborted"})
@@ -59,6 +60,13 @@ def unused(path: Path) -> Path:
         for candidate in [path if number == 1 else path.with_name(f"{path.name} ({number})")]
         if not candidate.exists()
     )
+
+
+async def bounded(step: Awaitable[None], what: str) -> None:
+    try:
+        await asyncio.wait_for(step, GATEWAY_TIMEOUT)
+    except TimeoutError:
+        logger.warning("%s took over %s s, carrying on", what, GATEWAY_TIMEOUT)
 
 
 async def wait(stop: asyncio.Event, seconds: float) -> None:
@@ -154,7 +162,7 @@ class Service:
         self.store.start_download(release.id, candidate.id, plan, self.clock())
 
         for remote_path, local_path, _ in plan:
-            await self.gateway.download(candidate.username, remote_path, local_path)
+            await bounded(self.gateway.download(candidate.username, remote_path, local_path), f"queueing {remote_path}")
 
         self.log(release.id, "started", f"{release.line}: {len(plan)} files from {candidate.username}")
         return True
@@ -214,7 +222,9 @@ class Service:
 
     async def fail(self, download: Download, reason: str) -> None:
         for file in download.files:
-            await self.gateway.discard(download.candidate.username, file.remote_path)
+            await bounded(
+                self.gateway.discard(download.candidate.username, file.remote_path), f"releasing {file.remote_path}"
+            )
 
         self.remove_local_files(download)
         status = self.store.fail_download(download.release.id, reason, self.policy, self.clock())
@@ -231,7 +241,9 @@ class Service:
 
     async def complete(self, download: Download) -> None:
         for file in download.files:
-            await self.gateway.discard(download.candidate.username, file.remote_path)
+            await bounded(
+                self.gateway.discard(download.candidate.username, file.remote_path), f"releasing {file.remote_path}"
+            )
 
         release = download.release
         replaced = upgrading(release) and self.swap_in(download)
@@ -284,7 +296,9 @@ class Service:
 
         for file, status in zip(download.files, statuses):
             if status is None or status.state == "incomplete":
-                await self.gateway.download(username, file.remote_path, file.local_path)
+                await bounded(
+                    self.gateway.download(username, file.remote_path, file.local_path), f"requeueing {file.remote_path}"
+                )
 
             if status is not None and (status.received, status.state, status.reason) != (
                 file.bytes,

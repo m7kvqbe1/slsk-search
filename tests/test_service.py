@@ -210,6 +210,56 @@ def test_lost_transfers_are_requeued_but_finished_files_are_not(store, config):
     assert [remote for _, remote, _ in gateway.queued] == [second[1]]
 
 
+class HangingGateway(FakeGateway):
+    def __init__(self, hangs, **kwargs):
+        super().__init__(**kwargs)
+        self.hangs = hangs
+
+    async def hang_if(self, name):
+        if name in self.hangs:
+            await asyncio.Event().wait()
+
+    async def discard(self, username, remote_path):
+        await self.hang_if("discard")
+        await super().discard(username, remote_path)
+
+    async def download(self, username, remote_path, local_path):
+        await self.hang_if("download")
+        await super().download(username, remote_path, local_path)
+
+
+def within(coroutine):
+    return run(asyncio.wait_for(coroutine, 2))
+
+
+def test_a_discard_that_never_returns_does_not_stop_a_failed_source_moving_on(store, config, monkeypatch):
+    monkeypatch.setattr(service_module, "GATEWAY_TIMEOUT", 0.01)
+    gateway = HangingGateway(set(), results={QUERY: [kindred("alice"), kindred("bob")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    gateway.set_all("alice", "failed", reason="File not shared.")
+    gateway.hangs.add("discard")
+
+    within(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "found"
+
+
+def test_a_requeue_that_never_returns_does_not_stop_the_monitor(store, config, monkeypatch):
+    monkeypatch.setattr(service_module, "GATEWAY_TIMEOUT", 0.01)
+    gateway = HangingGateway(set(), results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    gateway.set_all("alice", "incomplete", received=0)
+    gateway.hangs.add("download")
+
+    within(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "downloading"
+
+
 def test_run_until_done_downloads_everything_then_stops(store, config, monkeypatch):
     monkeypatch.setattr(service_module, "MONITOR_INTERVAL", 0)
     monkeypatch.setattr(service_module, "IDLE_SEARCH_POLL", 0)
