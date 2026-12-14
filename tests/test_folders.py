@@ -715,3 +715,21 @@ def test_a_one_word_artist_in_the_folder_name_must_open_a_part(line, folder, rea
 )
 def test_a_sampler_only_counts_when_the_title_says_so(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        (
+            "The Isley Brothers - It's Your Thing",
+            "music\\loose-tracks\\The Isley Brothers\\It's Your Thing (TMU Throwback Intro) (Clean) 4A 95",
+            "DJ edit",
+        ),
+        ("Artist - Title", "music\\Artist\\Title (Dirty) 128", "DJ edit"),
+        ("Artist - Title", "music\\Artist\\Title (Acapella)", "DJ edit"),
+        ("The Isley Brothers - It's Your Thing", "music\\The Isley Brothers\\It's Your Thing (1969)", None),
+        ("Artist - Intro EP", "music\\Artist\\Intro EP", None),
+    ],
+)
+def test_dj_pool_edits_only_count_when_the_title_says_so(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
