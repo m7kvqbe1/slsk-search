@@ -70,6 +70,32 @@ stateDiagram-v2
     skipped --> pending: slsk retry
 ```
 
+## From search to download
+
+```mermaid
+flowchart TD
+    due["Next release due"] --> search["Search for 'artist title', collect replies for 20 s"]
+    search --> group["Group the results by folder"]
+    group --> match{"Folder matches the release, in a wanted format, above min_bitrate?"}
+    match -- no --> rejected[("rejected_folders, kept when nothing matched")]
+    match -- yes --> rank["Rank: partials last, formats, quality, free slot, more tracks"]
+    rank --> any{"Any candidates?"}
+    any -- no --> wait["Wait and search again later"]
+    any -- yes --> stored[("Best 10 stored as candidates")]
+    stored --> slot["Wait for a free release slot and a user not already in use"]
+    slot --> recheck{"Still matches the current rules?"}
+    recheck -- no --> next{"Candidates left?"}
+    recheck -- yes --> browse["Ask the peer for the folder's full contents"]
+    browse --> files["Keep one format, drop duplicates and sequel tracks"]
+    files --> queue["Queue every file"]
+    queue --> watch{"Watch progress"}
+    watch -- every file arrived --> done["Done, then searched again if it's a partial copy"]
+    watch -- "refused, no start in 20 min or stalled for 1 h" --> drop["Drop the source and its partial files"]
+    drop --> next
+    next -- yes --> slot
+    next -- no --> wait
+```
+
 ## How it decides
 
 - **Matching:** a folder only counts if the title appears as one unbroken run of words in the folder's own name (`EP`, `LP` and `and` are optional on both sides, so `&` and `and` read the same) and the artist appears in its path. Dotted initials are joined, so `B.G.` reads as `bg` and `F.T.N.W.O.` as `ftnwo`, and accents are ignored, so `Agnès` matches `agnes`. Short names are held to more:
