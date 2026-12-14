@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .folders import FolderCandidate, FolderFile
+from .folders import FolderCandidate, FolderFile, is_partial
 from .releases import ReleaseSpec
 
 ADDED_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT", "upgrade_from": "INTEGER"}
@@ -540,6 +540,29 @@ class Store:
             "AND status IN ('pending', 'found', 'given_up')",
             (now, *ids),
         ).rowcount
+
+    def want_upgrades(self, release_ids: Iterable[int], now: float) -> int:
+        ids = tuple(release_ids)
+        return self.connection.execute(
+            "UPDATE releases SET upgrade_from = (SELECT COUNT(*) FROM files WHERE candidate_id = releases.candidate_id), "
+            f"attempts = 0, next_attempt_at = ?, updated_at = ? WHERE id IN ({placeholders(ids)}) "
+            "AND status = 'done' AND candidate_id IS NOT NULL",
+            (now, now, *ids),
+        ).rowcount
+
+    def upgrading(self) -> int:
+        return self.connection.execute("SELECT COUNT(*) FROM releases WHERE upgrade_from IS NOT NULL").fetchone()[0]
+
+    def partials(self) -> list[int]:
+        return [
+            release.id
+            for release in self.releases(["done"])
+            if release.candidate_id is not None
+            and is_partial(
+                len(self.files(release.candidate_id)),
+                [len(candidate.files) for candidate in self.candidates(release.id) if candidate.outcome != "rejected"],
+            )
+        ]
 
     def downloaded_bytes(self) -> int:
         return self.connection.execute(

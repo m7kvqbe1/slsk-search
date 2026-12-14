@@ -56,6 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
     skip.add_argument("ids", nargs="+", type=int, help="release ids")
     add_json_flag(skip)
 
+    upgrade = commands.add_parser("upgrade", help="look for a fuller copy of finished releases")
+    upgrade.add_argument("ids", nargs="*", type=int, help="release ids")
+    upgrade.add_argument("--partials", action="store_true", help="every release with fewer tracks than most copies")
+    add_json_flag(upgrade)
+
     run = commands.add_parser("run", help="run the search and download service in the foreground")
     run.add_argument("--until-done", action="store_true", help="exit once nothing is due or in flight")
     run.add_argument("-v", "--verbose", action="store_true", help="show aioslsk debug logging")

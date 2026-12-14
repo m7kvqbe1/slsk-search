@@ -285,3 +285,35 @@ def test_a_completed_upgrade_retires_the_old_copy(store):
     found = store.release(release.id)
     assert (found.status, found.candidate_id, found.upgrade_from, found.completed_at) == ("done", fuller.id, None, 50)
     assert {c.username: c.outcome for c in store.candidates(release.id)} == {"alice": "replaced", "bob": "done"}
+
+
+def test_upgrade_flags_done_releases_with_the_tracks_they_hold(store):
+    done, waiting = add_one(store, "A - One"), add_one(store, "B - Two")
+    finished_with(store, done, "alice")
+
+    assert store.want_upgrades([done.id, waiting.id], now=5) == 1
+
+    found = store.release(done.id)
+    assert (found.upgrade_from, found.attempts, found.next_attempt_at) == (1, 0, 5)
+    assert store.upgrading() == 1
+
+
+def test_partials_are_done_releases_with_fewer_tracks_than_most_copies(store):
+    partial, whole = add_one(store, "A - One"), add_one(store, "B - Two")
+    three = ("01.flac", "02.flac", "03.flac")
+    store.record_search(
+        partial.id,
+        [
+            candidate("alice", names=("01.flac",)),
+            candidate("bob", names=three),
+            candidate("carol", names=three),
+        ],
+        POLICY,
+        now=0,
+    )
+    _, first = store.next_download([])
+    start(store, partial.id, first)
+    store.complete(partial.id, now=10)
+    finished_with(store, whole, "dave", names=("01.flac", "02.flac"))
+
+    assert store.partials() == [partial.id]

@@ -76,6 +76,7 @@ def build_status(store: Store, now: float) -> dict[str, object]:
             "releases": sum(counts.values()),
             **counts,
             "waiting_retry": store.waiting(now),
+            "upgrading": store.upgrading(),
             "downloaded_bytes": store.downloaded_bytes(),
         },
         "active": [active_entry(download, now) for download in store.downloads()],
@@ -110,7 +111,8 @@ def format_status(status: dict[str, object]) -> str:
     lines = [
         f"Service: {state}, {human_bytes(service['download_speed'])}/s",
         (
-            f"Releases: {totals['releases']} total, {totals['done']} done, {totals['downloading']} downloading, "
+            f"Releases: {totals['releases']} total, {totals['done']} done "
+            f"({totals['upgrading']} looking for a fuller copy), {totals['downloading']} downloading, "
             f"{totals['found']} found, {totals['pending']} pending ({totals['waiting_retry']} waiting to retry), "
             f"{totals['given_up']} given up, {totals['skipped']} skipped"
         ),

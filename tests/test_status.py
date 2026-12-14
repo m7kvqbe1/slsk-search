@@ -76,6 +76,9 @@ def test_cli_add_list_status_retry_skip(tmp_path, monkeypatch, capsys):
     assert run_json("skip", "2") == {"skipped": 1}
     assert run_json("retry", "2") == {"retried": 1}
     assert run_json("status")["totals"]["pending"] == 2
+    assert run_json("upgrade", "1") == {"upgrading": 0}
+    assert run_json("upgrade", "--partials") == {"upgrading": 0}
+    assert run_json("status")["totals"]["upgrading"] == 0
     assert Config(home=tmp_path).database_path.exists()
 
 

@@ -132,6 +132,14 @@ def retry_command(args: Namespace, config: Config) -> int:
     return 0
 
 
+def upgrade_command(args: Namespace, config: Config) -> int:
+    store = open_store(config)
+    ids = store.partials() if args.partials else args.ids
+    count = store.want_upgrades(ids, time.time())
+    emit(args, {"upgrading": count}, f"Looking for fuller copies of {count} releases")
+    return 0
+
+
 def skip_command(args: Namespace, config: Config) -> int:
     count = open_store(config).skip(args.ids, time.time())
     emit(args, {"skipped": count}, f"Skipped {count} releases")
@@ -267,6 +275,7 @@ COMMANDS = {
     "watch": watch_command,
     "retry": retry_command,
     "skip": skip_command,
+    "upgrade": upgrade_command,
     "run": run_command,
     "search": search_command,
     "service": service_command,
