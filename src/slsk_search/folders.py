@@ -66,6 +66,7 @@ NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{0,2}")
 COPY_MARKER = re.compile(r"\d|copy")
 JOINING_WORDS = frozenset({"and"})
+CREDIT_WORDS = frozenset({"feat", "ft", "featuring", "pres", "presents", "vs", "x", "by", "and", "with", "aka"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -362,8 +363,16 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
         return set(artist) <= tokens(candidate.folder)
 
     *ancestors, parent, own = ["", "", *candidate.folder.split("\\")]
-    return artist[0] in tokens(f"{parent} {own}") or any(
-        after_numbers(words(main_part(ancestor))) == artist for ancestor in ancestors
+    opens_a_part = any(
+        word == artist[0] and (not before or is_tag_word(before[-1]) or before[-1] in CREDIT_WORDS)
+        for found in (words(part) for part in SEGMENT.split(own))
+        for index, word in enumerate(found)
+        for before in [found[:index]]
+    )
+    return (
+        artist[0] in tokens(parent)
+        or opens_a_part
+        or any(after_numbers(words(main_part(ancestor))) == artist for ancestor in ancestors)
     )
 
 
