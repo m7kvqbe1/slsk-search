@@ -751,3 +751,48 @@ def test_dj_pool_edits_only_count_when_the_title_says_so(line, folder, reason):
 def test_a_placeholder_artist_far_up_the_path_is_only_a_sorting_folder(folder, reason):
     release = ReleaseSpec("Various - Get It Right", "Various", "Get It Right", label="Fear Of Flying", catno="FOFVIN1")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("artist", "title", "catno", "folder", "reason"),
+    [
+        (
+            "Cevin Fisher",
+            "Check This Out / The Way We Used To",
+            "MX-2036",
+            "@@x\\Music\\Cevin Fisher\\The Way We Used To _ Check This Out",
+            None,
+        ),
+        (
+            "Motor City Drum Ensemble",
+            "Escape To Nowhere / Breath Control",
+            "FRR002",
+            "@@x\\mp3\\motor city drum ensemble\\[frr 002] motor city drum ensemble - breath control",
+            None,
+        ),
+        (
+            "Mark Seven",
+            "The Fatal Flaw In Disco / Never Leave",
+            "WB 001-12",
+            "@@x\\music\\Mark Seven  - The Fatal Flaw in Disco [WB 001-12]",
+            None,
+        ),
+        (
+            "Wes Montgomery",
+            "California Dreaming / Mr. Walker",
+            "VK-10489",
+            "@@x\\Music\\Wes Montgomery\\California Dreaming (1966)",
+            "title not in the folder name",
+        ),
+        (
+            "Delano Smith",
+            "Direct Drive / My Life",
+            "MM09",
+            "@@x\\Dance Music\\Delano Smith\\Direct Drive",
+            "title not in the folder name",
+        ),
+    ],
+)
+def test_two_sided_titles_need_both_sides_or_one_side_and_the_catalogue_number(artist, title, catno, folder, reason):
+    release = ReleaseSpec(f"{artist} - {title}", artist, title, catno=catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

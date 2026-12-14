@@ -50,6 +50,7 @@ VARIOUS_WORDS = frozenset({"various", "va"})
 PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
+SIDE_SEPARATOR = re.compile(r"\s+/\s+")
 LEADING_ARTICLES = frozenset({"the", "a"})
 ROMAN_NUMERALS = {
     "i": "1",
@@ -411,7 +412,7 @@ def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate
     )
 
 
-def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
+def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     artist = words(release.artist)
     title = core(words(main_part(release.title)))
     raw = main_part(own_name(candidate.folder))
@@ -461,6 +462,19 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
         "artist not in the path": not credited(release, artist, candidate),
     }
     return next((reason for reason, failed in reasons.items() if failed), None)
+
+
+def sides_match(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    sides = [side for side in SIDE_SEPARATOR.split(release.title) if side.strip()]
+    matched = [named_mismatch(replace(release, title=side), candidate) is None for side in sides]
+    return len(sides) > 1 and (
+        all(matched) or (any(matched) and names_catalogue_number(release.catno, candidate.folder))
+    )
+
+
+def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
+    reason = named_mismatch(release, candidate)
+    return None if reason and sides_match(release, candidate) else reason
 
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
