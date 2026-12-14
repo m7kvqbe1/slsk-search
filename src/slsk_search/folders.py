@@ -252,7 +252,9 @@ def starts_with_artist_then_title(name: list[str], artist: list[str], title: lis
 
     rest = opening[len(artist) :]
     repeated = title != artist and rest[: len(artist)] == artist
-    return (rest[len(artist) :] if repeated else rest)[: len(title)] == title
+    after_artist = rest[len(artist) :] if repeated else rest
+    tagged = next((index for index, word in enumerate(after_artist) if not is_tag_word(word)), len(after_artist))
+    return any(after_artist[skip : skip + len(title)] == title for skip in range(tagged + 1))
 
 
 def is_tag_word(word: str) -> bool:
@@ -370,7 +372,7 @@ def release_parent(folder: str) -> list[str]:
 
 def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
     if is_weak(artist):
-        return release_parent(candidate.folder) == artist
+        return "".join(release_parent(candidate.folder)) == "".join(artist)
 
     if len(artist) > 1:
         return set(artist) <= tokens(candidate.folder)

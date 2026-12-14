@@ -820,3 +820,26 @@ def test_two_sided_titles_need_both_sides_or_one_side_and_the_catalogue_number(a
 )
 def test_a_split_release_needs_only_one_of_its_artists(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        ("iO - Flute / Creeps", "@@x\\music\\iO - 2015 - Flute - Creeps [FLAC]", None),
+        ("iO - Flute / Creeps", "@@x\\music\\iO - 2015 - Something Else [FLAC]", "title not in the folder name"),
+        (".g - #4", "@@x\\Music\\.g - 2014 - #4", None),
+        (".g - #4", "@@x\\Music\\.g - 2014 - #4 Other", "short title not next to the artist"),
+        (
+            "O/V/R - Post-Traumatic Son (Ben Klock Mixes)",
+            "@@x\\Music\\Misc\\OVR\\[2011] Post-Traumatic Son (Ben Klock Mixes)",
+            None,
+        ),
+        (
+            "O/V/R - Post-Traumatic Son (Ben Klock Mixes)",
+            "@@x\\Music\\Misc\\Various\\[2011] Post-Traumatic Son (Ben Klock Mixes)",
+            "artist not in the path",
+        ),
+    ],
+)
+def test_a_short_artist_can_be_followed_by_a_year_or_spelt_without_separators(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
