@@ -27,6 +27,8 @@ COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
 TAG_WORDS = frozenset(
     {"flac", "mp3", "wav", "aiff", "web", "vinyl", "cd", "cdm", "kbps", "bit", "khz", "promo", "remastered", "v0"}
 )
+PLACEHOLDER_ARTISTS = (["unknown", "artist"], ["various"], ["various", "artists"], ["va"])
+PLACEHOLDER_TITLES = (["unknown"], ["untitled"])
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -172,6 +174,18 @@ def folders_of(result: SearchResult) -> list[FolderCandidate]:
 def own_name(folder: str) -> str:
     parent, leaf = split_remote_path(folder)
     return f"{split_remote_path(parent)[1]} {leaf}" if DISC_FOLDER.match(leaf.strip()) else leaf
+
+
+def compact(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def names_catalogue_number(catno: str | None, folder: str) -> bool:
+    return bool(catno) and len(compact(catno)) >= 4 and compact(catno) in compact(folder)
+
+
+def is_placeholder(artist: list[str], title: list[str]) -> bool:
+    return artist in PLACEHOLDER_ARTISTS and (is_weak(title) or title in PLACEHOLDER_TITLES)
 
 
 def is_later_disc(folder: str) -> bool:
@@ -321,6 +335,12 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
 
     if derived:
         return derived
+
+    if is_placeholder(artist, title):
+        if not names_catalogue_number(release.catno, candidate.folder):
+            return "placeholder name without the catalogue number"
+
+        return None if has_run(name, title) else "title not in the folder name"
 
     if is_weak(title):
         matched = together or (alone and artist_present(artist, candidate))

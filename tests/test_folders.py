@@ -10,7 +10,7 @@ from slsk_search.folders import (
     single_format,
     split_remote_path,
 )
-from slsk_search.releases import parse_release
+from slsk_search.releases import ReleaseSpec, parse_release
 
 RELEASE = parse_release("Burial - Kindred EP")
 
@@ -509,3 +509,38 @@ def test_empty_files_are_skipped_and_a_folder_of_them_is_not_offered():
 
     [found] = rank_folders(RELEASE, results)
     assert (found.username, [file.name for file in found.files]) == ("mixed", ["01 Kindred.mp3"])
+
+
+@pytest.mark.parametrize(
+    ("artist", "title", "catno", "folder", "reason"),
+    [
+        (
+            "Unknown Artist",
+            "Unknown",
+            "YW006",
+            "@@x\\Unknown Artist\\Unknown Album",
+            "placeholder name without the catalogue number",
+        ),
+        ("Unknown Artist", "Unknown", "YW006", "@@x\\Yellow Wax\\[YW 006] Unknown Artist - Unknown", None),
+        (
+            "Unknown Artist",
+            "Untitled",
+            None,
+            "@@x\\Unknown Artist - Untitled",
+            "placeholder name without the catalogue number",
+        ),
+        (
+            "Various",
+            "2018",
+            "glg 2018",
+            "@@x\\share\\Various - 2018 - The Ballad of Buster Scruggs",
+            "placeholder name without the catalogue number",
+        ),
+        ("Various", "2018", "glg 2018", "@@x\\Giegling\\[GLG2018] Various - 2018", None),
+        ("Unknown Artist", "Persie Edits Volume 1", "PERSIE001", "@@x\\Unknown Artist - Persie Edits Volume 1", None),
+        ("Andrés", "Untitled", None, "@@x\\Andrés - Untitled (1999)", None),
+    ],
+)
+def test_placeholder_names_need_the_catalogue_number(artist, title, catno, folder, reason):
+    release = ReleaseSpec(f"{artist} - {title}", artist, title, catno=catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
