@@ -25,10 +25,27 @@ PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
 TAG_WORDS = frozenset(
-    {"flac", "mp3", "wav", "aiff", "web", "vinyl", "cd", "cdm", "kbps", "bit", "khz", "promo", "remastered", "v0"}
+    {
+        "flac",
+        "mp3",
+        "wav",
+        "aiff",
+        "web",
+        "vinyl",
+        "cd",
+        "cdm",
+        "kbps",
+        "bit",
+        "khz",
+        "promo",
+        "remastered",
+        "v0",
+        "slsk",
+    }
 )
 PLACEHOLDER_ARTISTS = (["unknown", "artist"], ["various"], ["various", "artists"], ["va"])
 PLACEHOLDER_TITLES = (["unknown"], ["untitled"])
+PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 LEADING_ARTICLES = frozenset({"the", "a"})
@@ -229,13 +246,28 @@ def is_tag_word(word: str) -> bool:
     return word in TAG_WORDS or any(character.isdigit() for character in word)
 
 
-def titled_segment(name: str, title: list[str]) -> bool:
+def titled_segment(name: str, title: list[str], extras: frozenset[str] = frozenset()) -> bool:
     segments = [after_numbers(core(words(segment))) for segment in SEGMENT.split(name)]
     return any(
         found[: len(title)] == title
-        and all(is_tag_word(word) for rest in [found[len(title) :], *segments[index + 1 :]] for word in rest)
+        and all(
+            is_tag_word(word) or word in extras
+            for rest in [found[len(title) :], *segments[index + 1 :]]
+            for word in rest
+        )
         for index, found in enumerate(segments)
     )
+
+
+def stands_alone(release: ReleaseSpec, raw: str, title: list[str]) -> bool:
+    extras = PLACEHOLDER_WORDS | set(words(release.label or "")) | set(words(release.catno or ""))
+    found = core(words(raw))
+    start = next(
+        (index for index, word in enumerate(found) if not (word.isdigit() or word in PLACEHOLDER_WORDS)), len(found)
+    )
+    rest = found[start:]
+    alone = rest[: len(title)] == title and all(is_tag_word(word) or word in extras for word in rest[len(title) :])
+    return alone or titled_segment(raw, title, extras)
 
 
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:
@@ -341,6 +373,9 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
             return "placeholder name without the catalogue number"
 
         return None if has_run(name, title) else "title not in the folder name"
+
+    if artist in PLACEHOLDER_ARTISTS and not stands_alone(release, raw, title):
+        return "title not on its own under a placeholder artist"
 
     if is_weak(title):
         matched = together or (alone and artist_present(artist, candidate))

@@ -544,3 +544,62 @@ def test_empty_files_are_skipped_and_a_folder_of_them_is_not_offered():
 def test_placeholder_names_need_the_catalogue_number(artist, title, catno, folder, reason):
     release = ReleaseSpec(f"{artist} - {title}", artist, title, catno=catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("artist", "title", "label", "catno", "folder", "reason"),
+    [
+        (
+            "Various",
+            "Forward EP",
+            "Mindshake Records",
+            "MINDSHAKE012.1",
+            "@@x\\Various Artists\\Various Artists -2012- Forward + Rewind • The Future Echo Tapes",
+            "title not on its own under a placeholder artist",
+        ),
+        (
+            "Various",
+            "Bosconi Stallions",
+            "Bosconi Records",
+            "BoscoBox001",
+            "@@x\\Various Artists\\2013 - Bosconi Stallions - Teona",
+            "title not on its own under a placeholder artist",
+        ),
+        (
+            "Various",
+            "Fünf",
+            "Ostgut Ton",
+            "OSTGUTLP07",
+            "@@x\\Various Artists-Fünf-(Ostgut Ton)-WEB-FLAC-2010-SLSK",
+            None,
+        ),
+        (
+            "Various",
+            "Anniversary Sampler 04",
+            "Gestalt Records",
+            "GST26",
+            "@@x\\_Various_Artists_\\Various - 2022 - Anniversary Sampler 04 [Gestalt Records]",
+            None,
+        ),
+        (
+            "Unknown Artist",
+            "Persie Edits Volume 1",
+            "Persies",
+            "PERSIE001",
+            "@@x\\[PERSIE001] Unknown Artist - Persie Edits Volume 1",
+            None,
+        ),
+        (
+            "Various",
+            "Detroit Beatdown Vol. 2 EP 3",
+            "Third Ear Recordings",
+            "3EEP-097",
+            "@@x\\Various Artists\\2018 - Detroit Beatdown, Vol. 2 - EP 3",
+            None,
+        ),
+        ("Various", "Inertia #1", "Ann Aimee", "inertia-1", "@@x\\2011\\[INERTIA-1] Various - Inertia #1", None),
+    ],
+)
+def test_titles_under_a_placeholder_artist_must_stand_on_their_own(artist, title, label, catno, folder, reason):
+    release = ReleaseSpec(f"{artist} - {title}", artist, title, label=label, catno=catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
