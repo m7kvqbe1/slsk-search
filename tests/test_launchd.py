@@ -30,6 +30,12 @@ def test_build_plist(tmp_path, keep_awake, program):
     assert plist["StandardOutPath"] == str(tmp_path / "logs" / "launchd.log")
 
 
+def test_build_plist_runs_at_standard_priority_so_battery_power_does_not_starve_it(tmp_path):
+    plist = launchd.build_plist("/venv/slsk", tmp_path, keep_awake=True)
+
+    assert plist["ProcessType"] == "Standard"
+
+
 def test_install_replaces_any_loaded_agent_and_bootstraps(tmp_path):
     runner = FakeLaunchctl()
 

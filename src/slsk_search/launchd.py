@@ -50,7 +50,7 @@ def build_plist(executable: str, home: Path, keep_awake: bool) -> dict[str, obje
         "RunAtLoad": True,
         "KeepAlive": True,
         "ThrottleInterval": 60,
-        "ProcessType": "Background",
+        "ProcessType": "Standard",
         "StandardOutPath": str(home / "logs" / "launchd.log"),
         "StandardErrorPath": str(home / "logs" / "launchd.log"),
     }
