@@ -332,7 +332,21 @@ def stands_alone(release: ReleaseSpec, raw: str, title: list[str]) -> bool:
     )
     rest = found[start:]
     alone = rest[: len(title)] == title and all(is_tag_word(word) or word in extras for word in rest[len(title) :])
-    return alone or (titled_segment(raw, title, extras) and only_extras_before(raw, title, extras))
+    return (
+        alone
+        or after_catalogue_number(release, found, title, extras)
+        or (titled_segment(raw, title, extras) and only_extras_before(raw, title, extras))
+    )
+
+
+def after_catalogue_number(release: ReleaseSpec, found: list[str], title: list[str], extras: frozenset[str]) -> bool:
+    leading = PLACEHOLDER_WORDS | set(words(release.catno or ""))
+    return any(
+        found[index : index + len(title)] == title
+        and all(word.isdigit() or word in leading for word in found[:index])
+        and all(is_tag_word(word) or word in extras for word in found[index + len(title) :])
+        for index in range(1, len(found))
+    )
 
 
 def opens_segment(name: str, title: list[str], artist: list[str]) -> bool:

@@ -1147,3 +1147,29 @@ def test_a_scene_groups_tag_after_the_year_is_not_part_of_the_name(line, catno, 
     artist, title = line.split(" - ", 1)
     release = ReleaseSpec(line, artist, title, None, None, catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\!Nug-Net\\[NUG-NET-01] Various - Nug-Net Class of 2021 Part 1 [2022]", None),
+        (
+            "@@x\\!Nug-Net\\[NUG-NET-01] Various - Nug-Net Class of 2021 Part 1 Rewound [2022]",
+            "title not on its own under a placeholder artist",
+        ),
+        (
+            "@@x\\!Nug-Net\\Someone - Nug-Net Class of 2021 Part 1 [2022]",
+            "title not on its own under a placeholder artist",
+        ),
+    ],
+)
+def test_a_placeholder_title_can_follow_its_catalogue_number(folder, reason):
+    release = ReleaseSpec(
+        "Various - Nug-Net Class of 2021 Part 1",
+        "Various",
+        "Nug-Net Class of 2021 Part 1",
+        2022,
+        "Nug-Net",
+        "NUG-NET-01",
+    )
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
