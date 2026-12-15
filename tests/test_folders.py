@@ -1197,3 +1197,17 @@ def test_a_year_in_the_title_is_not_the_folders_date():
 )
 def test_a_catalogue_number_can_come_before_the_artist_of_a_short_title(folder, reason):
     assert mismatch(parse_release("Tunik - 777"), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\1994\\Techno\\Trybet-Belong-(DR_003)-VINYL-FLAC-1994-EMP", None),
+        ("@@x\\June 2023\\Trybet--Belong-DR003-WEB-1994-BABAS", None),
+        ("@@x\\Trybet\\2025 - Deep Sea Villain EP", "self-titled release not named in full"),
+        ("@@x\\Techno\\Someone Else - Trybet Dub - DR003", "self-titled release not named in full"),
+    ],
+)
+def test_a_self_titled_release_can_be_named_by_artist_and_catalogue_number(folder, reason):
+    release = ReleaseSpec("Trybet - Trybet", "Trybet", "Trybet", 1994, "Dance Raw", "DR003")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

@@ -560,7 +560,13 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
         return None if matched else "title starting with the artist's name not on its own"
 
     if title == artist:
-        matched = has_run(name, artist + title) or (alone and release_parent(candidate.folder) == artist)
+        matched = (
+            has_run(name, artist + title)
+            or (alone and release_parent(candidate.folder) == artist)
+            or (
+                after_numbers(name)[: len(artist)] == artist and names_catalogue_number(release.catno, candidate.folder)
+            )
+        )
         return None if matched else "self-titled release not named in full"
 
     if together:
