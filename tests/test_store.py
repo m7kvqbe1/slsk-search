@@ -356,3 +356,11 @@ def test_partials_include_a_lone_copy_that_skips_track_numbers(store):
     finished_with(store, whole, "bob", names=("01 Truant.flac", "02 Rough Sleeper.flac"))
 
     assert store.partials() == [skipping.id]
+
+
+def test_partials_include_a_lone_track_of_a_various_artists_release(store):
+    lone, single = add_one(store, "Various - Get It Right"), add_one(store, "Burial - Truant")
+    finished_with(store, lone, "alice", names=("Get It Right.flac",))
+    finished_with(store, single, "bob", names=("Truant.flac",))
+
+    assert store.partials() == [lone.id]

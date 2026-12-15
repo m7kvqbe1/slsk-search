@@ -731,6 +731,10 @@ def skips_tracks(names: list[str]) -> bool:
     )
 
 
+def is_lone_track_of_many(release: ReleaseSpec, tracks: int) -> bool:
+    return tracks == 1 and words(release.artist) in PLACEHOLDER_ARTISTS
+
+
 def is_partial(tracks: int, copies: list[int]) -> bool:
     return bool(copies) and tracks < median(copies)
 

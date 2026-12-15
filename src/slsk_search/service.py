@@ -13,6 +13,7 @@ from .config import Config
 from .folders import (
     FolderCandidate,
     FolderFile,
+    is_lone_track_of_many,
     is_partial,
     matches_release,
     rank_folders,
@@ -248,7 +249,11 @@ class Service:
         replaced = upgrading(release) and self.swap_in(download)
         tracks = len(download.files)
         names = [file.name for file in download.candidate.files]
-        missing = is_partial(tracks, self.store.copy_sizes(release)) or skips_tracks(names)
+        missing = (
+            is_partial(tracks, self.store.copy_sizes(release))
+            or skips_tracks(names)
+            or is_lone_track_of_many(release.spec, tracks)
+        )
         upgrade_from = tracks if missing else None
         upgrade_at = self.clock() + self.policy.backoff[0] if upgrade_from else 0
         self.store.complete(release.id, self.clock(), upgrade_from, upgrade_at)

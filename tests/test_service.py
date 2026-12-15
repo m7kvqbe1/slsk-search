@@ -651,3 +651,19 @@ def test_a_file_already_on_disk_at_full_size_counts_as_finished(store, config):
     run(service.monitor())
 
     assert store.releases()[0].status == "done"
+
+
+def test_a_lone_track_of_a_various_artists_release_is_kept_and_searched_for_again(store, config):
+    clock = Clock()
+    lone = search_result(
+        "alice", [file_data("@@alice\\Various - Get It Right\\Schatrax - Get It Right.mp3", bitrate=320)]
+    )
+    gateway = FakeGateway(results={"Various Get It Right": [lone]})
+    service = prepared(store, config, gateway, clock, lines=("Various - Get It Right",))
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    release = store.releases()[0]
+    assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 1, clock.now + 60)
