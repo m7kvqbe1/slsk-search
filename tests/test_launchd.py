@@ -19,7 +19,7 @@ class FakeLaunchctl:
 
 @pytest.mark.parametrize(
     ("keep_awake", "program"),
-    [(False, ["/venv/slsk", "run"]), (True, ["/usr/bin/caffeinate", "-s", "/venv/slsk", "run"])],
+    [(False, ["/venv/slsk", "run"]), (True, ["/usr/bin/caffeinate", "-i", "-s", "/venv/slsk", "run"])],
 )
 def test_build_plist(tmp_path, keep_awake, program):
     plist = launchd.build_plist("/venv/slsk", tmp_path, keep_awake)

@@ -45,7 +45,7 @@ def build_plist(executable: str, home: Path, keep_awake: bool) -> dict[str, obje
     command = [executable, "run"]
     return {
         "Label": LABEL,
-        "ProgramArguments": ["/usr/bin/caffeinate", "-s", *command] if keep_awake else command,
+        "ProgramArguments": ["/usr/bin/caffeinate", "-i", "-s", *command] if keep_awake else command,
         "EnvironmentVariables": {"SLSK_HOME": str(home)},
         "RunAtLoad": True,
         "KeepAlive": True,

@@ -41,7 +41,7 @@ Discogs conventions are cleaned up: a `(2)` suffix or trailing `*` on the artist
 To keep it going across logouts and reboots:
 
 ```sh
-uv run slsk service install --keep-awake   # launchd agent; --keep-awake stops the Mac sleeping on mains power
+uv run slsk service install --keep-awake   # launchd agent; --keep-awake stops the Mac idle-sleeping, on battery too (closing the lid still sleeps it)
 uv run slsk service status
 uv run slsk service restart                # e.g. after pulling new code
 uv run slsk service uninstall              # stops it; shutting down cleanly takes a few seconds

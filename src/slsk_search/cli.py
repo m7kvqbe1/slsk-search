@@ -67,7 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     service = commands.add_parser("service", help="manage the launchd agent that keeps `slsk run` going")
     service.add_argument("action", choices=("install", "uninstall", "restart", "status"))
-    service.add_argument("--keep-awake", action="store_true", help="stop the Mac sleeping on mains power while running")
+    service.add_argument(
+        "--keep-awake", action="store_true", help="stop the Mac idle-sleeping while running, on battery too"
+    )
     add_json_flag(service)
 
     watch = commands.add_parser("watch", help="live dashboard in the terminal (q quits)")
