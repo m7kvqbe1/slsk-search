@@ -721,6 +721,15 @@ def test_a_missing_lossy_bitrate_is_worked_out_from_size_and_duration(name, size
         ("Davina - Don't You Want It", "Music\\Mad Mike feat. Davina - Don't You Want It", None),
         ("OCB - FM Bass Trax", "Music\\Driss Bennis pres. OCB - FM Bass Trax", None),
         ("Elias - Moneypeople", "PCFX\\PLASTIC_CITY_FX-PCFX020__Elias-Moneypeople-(PCFX020)-WEB-2020-BABAS_INT", None),
+        (
+            "Bobby. - Space Age EP",
+            "complete\\Bobby Christian & His Orchestra - Strings For A Space Age",
+            "artist not in the path",
+        ),
+        ("Bobby. - Space Age EP", "complete\\Bobby - Space Age EP [PCLUB013]", None),
+        ("Bobby. - Space Age EP", "complete\\Bobby Space Age EP", None),
+        ("Dubstar - Anxious", "shared\\2011 - Dubstar, C-Rock, Vermittelnde Elemente - Anxious [PRTR10]", None),
+        ("Samo - Tai Po Kau", "Unsorted\\[l.i.e.s.-blk-03] samo dj - tai po kau", None),
     ],
 )
 def test_a_one_word_artist_in_the_folder_name_must_open_a_part(line, folder, reason):

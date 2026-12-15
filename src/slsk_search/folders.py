@@ -54,6 +54,7 @@ VARIOUS_WORDS = frozenset({"various", "va"})
 PLACEHOLDER_WORDS = frozenset({"various", "artists", "va", "unknown", "artist"})
 SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
+NAME_SEPARATOR = re.compile(r"[-–—()\[\]{}+,;&]")
 TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
 IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
@@ -412,7 +413,18 @@ def release_parent(folder: str) -> list[str]:
     return words(split_remote_path(container)[1])
 
 
-def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
+def ends_the_name(after: list[str], followers: frozenset[str] | None) -> bool:
+    return (
+        followers is None
+        or not after
+        or is_tag_word(after[0])
+        or after[0] in CREDIT_WORDS
+        or after[0] in OPTIONAL_WORDS
+        or after[0] in followers
+    )
+
+
+def artist_present(artist: list[str], candidate: FolderCandidate, followers: frozenset[str] | None = None) -> bool:
     if is_weak(artist):
         return "".join(release_parent(candidate.folder)) == "".join(artist)
 
@@ -421,10 +433,12 @@ def artist_present(artist: list[str], candidate: FolderCandidate) -> bool:
 
     *ancestors, parent, own = ["", "", *candidate.folder.split("\\")]
     opens_a_part = any(
-        word == artist[0] and (not before or is_tag_word(before[-1]) or before[-1] in CREDIT_WORDS)
-        for found in (words(part) for part in SEGMENT.split(own))
+        word == artist[0]
+        and (not before or is_tag_word(before[-1]) or before[-1] in CREDIT_WORDS)
+        and ends_the_name(after, followers)
+        for found in (words(part) for part in NAME_SEPARATOR.split(own))
         for index, word in enumerate(found)
-        for before in [found[:index]]
+        for before, after in [(found[:index], found[index + 1 :])]
     )
     return (
         artist[0] in tokens(parent)
@@ -465,7 +479,10 @@ def named_outside_title(artist: list[str], title: list[str], folder: str) -> boo
 
 def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate, title: list[str] = ()) -> bool:
     if artist not in PLACEHOLDER_ARTISTS:
-        return artist_present(artist, candidate) and named_outside_title(core(artist), list(title), candidate.folder)
+        followers = frozenset(words(release.artist)) | frozenset(words(release.title)) | {"dj"}
+        return artist_present(artist, candidate, followers) and named_outside_title(
+            core(artist), list(title), candidate.folder
+        )
 
     label = words(release.label or "")
     return (
