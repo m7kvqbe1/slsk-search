@@ -59,6 +59,8 @@ TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
 IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
+GUEST_CREDIT = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|presents|pres\.|vs\.?|versus|with)\s+", re.IGNORECASE)
+PARTNER_CREDIT = re.compile(r"\s*,\s*|\s+(?:&|and)\s+", re.IGNORECASE)
 TRAILING_BRACKET = re.compile(r"\s*\([^()]*\)\s*$")
 LEADING_ARTICLES = frozenset({"the", "a"})
 ROMAN_NUMERALS = {
@@ -561,9 +563,33 @@ def sides_match(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     )
 
 
+def lead_of(artist: str, credit: re.Pattern[str], shortest: int) -> str | None:
+    lead = credit.split(artist, maxsplit=1)[0].strip()
+    return lead if lead and lead != artist.strip() and len(words(lead)) >= shortest else None
+
+
+def side_artists(release: ReleaseSpec) -> list[str]:
+    return [artist for artist in SIDE_SEPARATOR.split(release.artist) if artist.strip()]
+
+
 def credits(release: ReleaseSpec) -> list[ReleaseSpec]:
-    artists = [artist for artist in SIDE_SEPARATOR.split(release.artist) if artist.strip()]
-    return [release, *(replace(release, artist=artist) for artist in artists if len(artists) > 1)]
+    artists = side_artists(release)
+    sides = [artist for artist in artists if len(artists) > 1]
+    guests = [lead for artist in artists if (lead := lead_of(artist, GUEST_CREDIT, 1))]
+    return [release, *(replace(release, artist=artist) for artist in [*sides, *guests])]
+
+
+def partner_credits(release: ReleaseSpec) -> list[ReleaseSpec]:
+    leads = [lead for artist in side_artists(release) if (lead := lead_of(artist, PARTNER_CREDIT, 2))]
+    return [replace(release, artist=lead) for lead in leads]
+
+
+def leads_the_name(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    lead = words(release.artist)
+    return (
+        names_catalogue_number(release.catno, candidate.folder)
+        or after_numbers(words(own_name(candidate.folder)))[: len(lead)] == lead
+    )
 
 
 def names_another_record(release: ReleaseSpec, folder: str) -> bool:
@@ -638,7 +664,11 @@ def another_years_tracks(release: ReleaseSpec, candidate: FolderCandidate) -> bo
 
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     reason = named_mismatch(release, candidate)
-    named = None if reason and any(matches_as_credited(credit, candidate) for credit in credits(release)) else reason
+    credited_otherwise = any(matches_as_credited(credit, candidate) for credit in credits(release)) or any(
+        matches_as_credited(credit, candidate) and leads_the_name(credit, candidate)
+        for credit in partner_credits(release)
+    )
+    named = None if reason and credited_otherwise else reason
     tracks = {
         "only DJ edits": only_dj_edits(release, candidate),
         "another year's version": another_years_tracks(release, candidate),

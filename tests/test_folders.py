@@ -1071,3 +1071,42 @@ def test_two_digits_after_the_title_matching_another_year_in_the_name_mark_that_
 def test_a_placeholder_artists_folder_dated_before_the_release_is_another_record(artist, folder, reason):
     release = ReleaseSpec(f"{artist} - Genesis", artist, "Genesis", 2022, "Superluminal", "SUPLU010")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "folder", "reason"),
+    [
+        ("Aquasky vs. Masterblaster - Loko", "@@x\\Passenger\\[PASA088] Aquasky & Masterblaster - Loko (2002)", None),
+        ("Mike Dunn Presents Mr. 69 - Phreaky MF", "@@x\\EPs\\Mike Dunn pres. Mr. 69 - Phreaky MF (2008) FLAC", None),
+        ("Tevo Howard Ft Rick Howard - House Room EP", "@@x\\music itunes\\Tevo Howard\\House Room EP", None),
+        (
+            "Da Posse Featuring Christa Jordan - In The Heat Of The Night",
+            "@@x\\Da Posse\\In The Heat Of The Night",
+            None,
+        ),
+        (
+            "Tommy Vicari Jnr Presents 76 79 - 57 Hertz",
+            "@@x\\MP3\\Tommy_Vicari_Jnr-57_Hertz-(CAB43)-WEB-2016-BB",
+            None,
+        ),
+        (
+            "Grant Dell, Gareth Oxby, Tribalation - Don't Make Me Wait",
+            "@@x\\big chief\\grant dell & gareth oxby - don't make me wait + i don't care",
+            None,
+        ),
+        (
+            "Johnny Hunter & Remi Mazet - Passing Through Fyah Ep",
+            "@@x\\(( 2024 ))\\johnny hunter - passing through fyah",
+            None,
+        ),
+        (
+            "Peven Everett & Stacy Kidd - Groove Thang",
+            "@@x\\2011\\Soul_Element_Feat_Peven_Everett_and_Maurice_Joshua-Groove_Thang-(H4L031)-WEB-2011-BSiDE",
+            "artist not in the path",
+        ),
+        ("Earth, Wind & Fire - September", "@@x\\Music\\Earth\\September", "artist not in the path"),
+        ("Coke, Stoned & Baileys - The Barry EP", "@@x\\Music\\Coke - The Barry EP", "artist not in the path"),
+    ],
+)
+def test_the_lead_artist_of_a_credit_is_enough(line, folder, reason):
+    assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
