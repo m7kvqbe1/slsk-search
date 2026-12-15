@@ -1033,3 +1033,17 @@ def test_a_catalogue_number_title_under_a_placeholder_artist_cannot_be_another_a
     artist, title = line.split(" - ", 1)
     release = ReleaseSpec(line, artist, title, None, label, catno)
     assert (mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None) == matches
+
+
+@pytest.mark.parametrize(
+    ("year", "folder", "reason"),
+    [
+        (1983, "@@x\\music\\N\\New Order - 1995 - Blue Monday 95 [16-44.1-FLAC-852]", "another year's version"),
+        (1983, "@@x\\music\\N\\New Order - 1983 - Blue Monday [16-44.1-FLAC-852]", None),
+        (1995, "@@x\\music\\N\\New Order - 1995 - Blue Monday 95 [16-44.1-FLAC-852]", None),
+        (None, "@@x\\music\\N\\New Order - 1995 - Blue Monday 95 [16-44.1-FLAC-852]", None),
+    ],
+)
+def test_two_digits_after_the_title_matching_another_year_in_the_name_mark_that_years_version(year, folder, reason):
+    release = ReleaseSpec("New Order - Blue Monday", "New Order", "Blue Monday", year, "Factory", "FAC 73")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

@@ -25,7 +25,7 @@ PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 DJ_EDIT_WORDS = frozenset({"clean", "dirty", "intro", "outro", "acapella", "acappella"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
 SHORT_YEAR = re.compile(r"['‘’‐]\s?(\d{2})(?!\d)")
-FULL_YEAR = re.compile(r"(?:19|20)\d{2}")
+FULL_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 TIGHT_SHORT_YEAR = re.compile(r"['‘’‐](\d{2})(?!\d)")
 REMASTER_WORDS = frozenset({"remaster", "remastered", "remasters"})
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
@@ -345,7 +345,13 @@ def is_numbered_sequel(raw: str, following: str | None, title: list[str]) -> boo
     )
 
 
-def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
+def short_years(raw: str, year: int | None) -> set[str]:
+    return {found[1] for found in SHORT_YEAR.finditer(raw)} | {
+        found[-2:] for found in FULL_YEAR.findall(raw) if year is not None and int(found) != year
+    }
+
+
+def derivative(raw: str, name: list[str], title: list[str], year: int | None = None) -> str | None:
     start = run_start(name, title)
     following = name[start + len(title)] if start is not None and start + len(title) < len(name) else None
     preceding = name[start - 1] if start else None
@@ -356,7 +362,7 @@ def derivative(raw: str, name: list[str], title: list[str]) -> str | None:
         "alias": preceding == "aka",
         "another year's version": following is not None
         and following not in title
-        and following in {found[1] for found in SHORT_YEAR.finditer(raw)},
+        and following in short_years(raw, year),
         "compilation": ("collection" not in title and has_run(name, [*title, "collection"]))
         or any(has_run(name, phrase) and not has_run(title, phrase) for phrase in COMPILATION_PHRASES)
         or ("sampler" in name and "sampler" not in title),
@@ -483,7 +489,7 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
     if not series_numbers(name) <= series_numbers(title):
         return "different volume or part"
 
-    derived = derivative(raw, name, title)
+    derived = derivative(raw, name, title, release.year)
 
     if derived:
         return derived
