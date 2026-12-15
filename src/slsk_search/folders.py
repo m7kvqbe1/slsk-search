@@ -264,7 +264,8 @@ def run_start(haystack: list[str], needle: list[str]) -> int | None:
 
 
 def starts_with_artist_then_title(name: list[str], artist: list[str], title: list[str]) -> bool:
-    opening = after_numbers(name)
+    leading = next((index for index, word in enumerate(name) if not is_tag_word(word)), len(name))
+    opening = name[leading:]
 
     if opening[: len(artist)] != artist:
         return False

@@ -1186,3 +1186,14 @@ def test_a_year_in_the_title_is_not_the_folders_date():
     )
     folder = "@@x\\!Nug-Net\\[NUG-NET-01] Various - Nug-Net Class of 2021 Part 1"
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\Furthur Electronix\\[FE076] Tunik - 777 (2022)", None),
+        ("@@x\\Furthur Electronix\\[FE076] Someone - Tunik 777 Dub", "short title not next to the artist"),
+    ],
+)
+def test_a_catalogue_number_can_come_before_the_artist_of_a_short_title(folder, reason):
+    assert mismatch(parse_release("Tunik - 777"), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
