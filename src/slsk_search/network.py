@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -43,6 +44,8 @@ TRANSFER_STATES = {
 }
 
 FOLDER_LISTING_TIMEOUT = 30
+
+logger = logging.getLogger(__name__)
 
 
 class SearchManager(Protocol):
@@ -153,6 +156,10 @@ class AioslskGateway:
         return received
 
     async def search(self, query: str, window: float) -> list[SearchResult]:
+        if self.client.session is None:
+            logger.warning("logged out after a reconnect, logging back in")
+            await self.client.login()
+
         return await search(self.client.searches, query, window)
 
     async def list_folder(self, username: str, folder: str) -> list[FolderFile] | None:

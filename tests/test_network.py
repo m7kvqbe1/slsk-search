@@ -5,7 +5,7 @@ from factories import file_data, search_result
 
 from slsk_search.config import Config
 from slsk_search.credentials import Credentials
-from slsk_search.network import search_all, service_settings
+from slsk_search.network import AioslskGateway, search_all, service_settings
 
 
 class FakeSearches:
@@ -42,3 +42,37 @@ def test_files_nobody_asked_for_stay_out_of_the_downloads_folder(tmp_path):
     settings = service_settings(config, Credentials("tom", "secret"))
 
     assert settings.shares.download == str(tmp_path / "home" / "unrequested")
+
+
+class FakeEvents:
+    def register(self, event, listener) -> None:
+        pass
+
+
+class LoggedOutClient:
+    def __init__(self):
+        self.session = None
+        self.logins = 0
+        self.events = FakeEvents()
+        self.searches = FakeSearches()
+
+    async def login(self) -> None:
+        self.logins += 1
+        self.session = object()
+
+
+def test_a_search_after_a_failed_reconnect_logs_back_in_first():
+    client = LoggedOutClient()
+
+    asyncio.run(AioslskGateway(client).search("A - One", 0))
+
+    assert (client.logins, client.searches.sent) == (1, ["A One"])
+
+
+def test_a_search_while_logged_in_does_not_log_in_again():
+    client = LoggedOutClient()
+    client.session = object()
+
+    asyncio.run(AioslskGateway(client).search("A - One", 0))
+
+    assert client.logins == 0
