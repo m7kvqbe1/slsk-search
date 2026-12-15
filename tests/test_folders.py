@@ -1122,3 +1122,28 @@ def test_the_lead_artist_of_a_credit_is_enough(line, folder, reason):
 def test_a_revisited_release_is_a_remix_release(folder, reason):
     release = parse_release("True Faith Featuring Bridget Grace With Final Cut - Take Me Away")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "catno", "folder", "reason"),
+    [
+        ("Various - Buone Vacanze Vol. 4", "BAP205", "@@x\\MP3\\VA-Buone_Vacanze_Vol._4-(BAP205)-WEB-2024-PTC", None),
+        (
+            "Various - MINDHELMET 12",
+            "HELMET_12",
+            "@@x\\FLAC\\VA-Mindhelmet_12-(HELMET12)-24BIT-WEB-FLAC-2023-BABAS",
+            None,
+        ),
+        ("Various - Silias & Friends", "SLS002", "@@x\\MP3\\VA-Silias_and_Friends_001-(SLS002)-WEB-2023-BABAS", None),
+        (
+            "Various - Genesis",
+            "SUPLU010",
+            "@@x\\MP3\\VA-Genesis_Of_Trance-WEB-2023-BABAS",
+            "title not on its own under a placeholder artist",
+        ),
+    ],
+)
+def test_a_scene_groups_tag_after_the_year_is_not_part_of_the_name(line, catno, folder, reason):
+    artist, title = line.split(" - ", 1)
+    release = ReleaseSpec(line, artist, title, None, None, catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

@@ -58,6 +58,7 @@ NAME_SEPARATOR = re.compile(r"[-–—()\[\]{}+,;&]")
 TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
 IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+SCENE_GROUP = re.compile(r"-(?:19|20)\d{2}-([A-Za-z0-9_]+)$")
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
 GUEST_CREDIT = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|presents|pres\.|vs\.?|versus|with)\s+", re.IGNORECASE)
 PARTNER_CREDIT = re.compile(r"\s*,\s*|\s+(?:&|and)\s+", re.IGNORECASE)
@@ -318,8 +319,13 @@ def only_extras_before(raw: str, title: list[str], extras: frozenset[str]) -> bo
     return all(word.isdigit() or is_tag_word(word) or word in extras for found in segments[:index] for word in found)
 
 
+def scene_group(raw: str) -> set[str]:
+    found = SCENE_GROUP.search(raw.strip())
+    return set(words(found[1])) if found else set()
+
+
 def stands_alone(release: ReleaseSpec, raw: str, title: list[str]) -> bool:
-    extras = PLACEHOLDER_WORDS | set(words(release.label or "")) | set(words(release.catno or ""))
+    extras = PLACEHOLDER_WORDS | set(words(release.label or "")) | set(words(release.catno or "")) | scene_group(raw)
     found = core(words(raw))
     start = next(
         (index for index, word in enumerate(found) if not (word.isdigit() or word in PLACEHOLDER_WORDS)), len(found)
