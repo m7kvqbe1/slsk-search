@@ -303,25 +303,27 @@ def test_releases_with_nothing_to_search_for_are_skipped_not_searched(store, con
     assert store.events()[0].message == "##### - #####: nothing to search for"
 
 
-class SlowListingGateway(FakeGateway):
-    def __init__(self, clock, **kwargs):
-        super().__init__(**kwargs)
-        self.clock = clock
-
+class HangingListingGateway(FakeGateway):
     async def list_folder(self, username, folder):
-        self.clock.now += 30
-        return await super().list_folder(username, folder)
+        await asyncio.Event().wait()
 
 
-def test_heartbeat_keeps_beating_while_slow_listings_start_downloads(store, config):
+def test_heartbeat_keeps_beating_while_a_listing_never_returns(store, config, monkeypatch):
+    monkeypatch.setattr(service_module, "MONITOR_INTERVAL", 0.01)
+    monkeypatch.setattr(service_module, "IDLE_SEARCH_POLL", 0.01)
     clock = Clock()
-    gateway = SlowListingGateway(clock, results={QUERY: [kindred("alice")], "Burial Truant": [kindred("bob")]})
-    service = prepared(store, config, gateway, clock, lines=("Burial - Kindred EP", "Burial - Truant"))
-    service.username = "me"
+    gateway = HangingListingGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway, clock)
 
-    run(service.start_downloads())
+    async def scenario():
+        running = asyncio.create_task(service.run(asyncio.Event(), "me"))
+        await asyncio.sleep(0.2)
+        clock.now += 120
+        await asyncio.sleep(0.2)
+        running.cancel()
+        return store.meta("service")["heartbeat_at"] if not running.done() else None
 
-    assert store.meta("service")["heartbeat_at"] == clock.now
+    assert run(scenario()) == clock.now
 
 
 def test_restart_only_forgives_the_downtime_when_timing_stalls(store, config):

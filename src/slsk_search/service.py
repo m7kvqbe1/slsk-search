@@ -201,7 +201,6 @@ class Service:
 
             busy.add(candidate.username)
             started += 1
-            self.heartbeat()
 
         return started
 
@@ -384,11 +383,15 @@ class Service:
             await self.guarded("monitor", self.monitor)
             await self.guarded("start downloads", self.start_downloads)
             self.read_messages()
-            self.heartbeat()
 
             if until_done and self.finished():
                 stop.set()
 
+            await wait(stop, MONITOR_INTERVAL)
+
+    async def heartbeat_loop(self, stop: asyncio.Event) -> None:
+        while not stop.is_set():
+            self.heartbeat()
             await wait(stop, MONITOR_INTERVAL)
 
     def downtime(self) -> float:
@@ -404,6 +407,7 @@ class Service:
             async with asyncio.TaskGroup() as group:
                 group.create_task(self.search_loop(stop))
                 group.create_task(self.download_loop(stop, until_done))
+                group.create_task(self.heartbeat_loop(stop))
         finally:
             self.store.set_meta(
                 "service", {**(self.store.meta("service") or {}), "heartbeat_at": None, "stopped_at": self.clock()}
