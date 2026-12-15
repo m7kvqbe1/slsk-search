@@ -1110,3 +1110,15 @@ def test_a_placeholder_artists_folder_dated_before_the_release_is_another_record
 )
 def test_the_lead_artist_of_a_credit_is_enough(line, folder, reason):
     assert mismatch(parse_release(line), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("@@x\\Network Records\\NWKT 32 - True Faith - Take Me Away Revisited", "remix, live or bundle"),
+        ("@@x\\Network Records\\024 - 1991 - True Faith - Take Me Away [UK 12'' Single] [NWKT 20]", None),
+    ],
+)
+def test_a_revisited_release_is_a_remix_release(folder, reason):
+    release = parse_release("True Faith Featuring Bridget Grace With Final Cut - Take Me Away")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
