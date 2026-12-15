@@ -25,6 +25,9 @@ PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 DJ_EDIT_WORDS = frozenset({"clean", "dirty", "intro", "outro", "acapella", "acappella"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
 SHORT_YEAR = re.compile(r"['‘’‐]\s?(\d{2})(?!\d)")
+FULL_YEAR = re.compile(r"(?:19|20)\d{2}")
+TIGHT_SHORT_YEAR = re.compile(r"['‘’‐](\d{2})(?!\d)")
+REMASTER_WORDS = frozenset({"remaster", "remastered", "remasters"})
 COMPILATION_PHRASES = (["best", "of"], ["greatest", "hits"], ["story", "of"])
 TAG_WORDS = frozenset(
     {
@@ -566,10 +569,37 @@ def only_dj_edits(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     )
 
 
+def names_another_year(file: FolderFile, title: list[str], year: int | None) -> bool:
+    raw = file.name.rsplit(".", 1)[0]
+    found = core(words(raw))
+    start = run_start(found, title)
+    after = found[start + len(title) :] if start is not None else []
+    following = after[0] if after else None
+    return (
+        following is not None
+        and following not in title
+        and str(year) not in found
+        and not set(after[1:2]) & REMASTER_WORDS
+        and (
+            FULL_YEAR.fullmatch(following) is not None
+            or following in {short[1] for short in TIGHT_SHORT_YEAR.finditer(raw)}
+        )
+    )
+
+
+def another_years_tracks(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    title = core(words(main_part(release.title)))
+    return any(names_another_year(file, title, release.year) for file in candidate.files)
+
+
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     reason = named_mismatch(release, candidate)
     named = None if reason and any(matches_as_credited(credit, candidate) for credit in credits(release)) else reason
-    return named or ("only DJ edits" if only_dj_edits(release, candidate) else None)
+    tracks = {
+        "only DJ edits": only_dj_edits(release, candidate),
+        "another year's version": another_years_tracks(release, candidate),
+    }
+    return named or next((found for found, failed in tracks.items() if failed), None)
 
 
 def matches_release(release: ReleaseSpec, candidate: FolderCandidate) -> bool:

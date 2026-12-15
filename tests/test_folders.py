@@ -970,3 +970,31 @@ def test_a_numbered_folder_that_skips_tracks_is_missing_some(names, skipped):
 def test_a_various_release_needs_more_than_a_title_that_happens_to_be_there(title, catno, label, folder, matched):
     release = ReleaseSpec(f"Various - {title}", "Various", title, label=label, catno=catno)
     assert (mismatch(release, FolderCandidate("alice", f"@@x\\{folder}", (), True, 0, 0)) is None) is matched
+
+
+@pytest.mark.parametrize(
+    ("title", "year", "names", "reason"),
+    [
+        (
+            "Blue Monday",
+            1983,
+            [
+                "01. Blue Monday 1988 [12 Version].mp3",
+                "02. Beach Buggy [12 Version].mp3",
+                "04. Blue Monday [Hardfloor Remix].mp3",
+            ],
+            "another year's version",
+        ),
+        ("Blue Monday", 1983, ["01 Blue Monday '88.mp3", "02 Beach Buggy.mp3"], "another year's version"),
+        ("Blue Monday", 1983, ["01 Blue Monday.mp3", "02 The Beach.mp3"], None),
+        ("Blue Monday 1988", 1988, ["01 Blue Monday 1988.mp3", "02 Beach Buggy.mp3"], None),
+        ("Blue Monday", 1983, ["New Order 'Blue Monday' 01. Blue Monday.mp3"], None),
+        ("Blue Monday", 1983, ["08 - New Order - Blue Monday (2015 Remaster).flac"], None),
+        ("Blue Monday", 1983, ["01 - Beach Buggy - Blue Monday - 2022 (1983).m4a"], None),
+    ],
+)
+def test_a_folder_whose_tracks_name_another_years_version_is_not_the_release(title, year, names, reason):
+    folder = f"@@x\\LQ MP3\\New Order\\Singles and EPs\\1995 - {title}"
+    release = ReleaseSpec(f"New Order - {title}", "New Order", title, year, "Factory", "FAC 73")
+    files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
+    assert mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == reason
