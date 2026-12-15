@@ -535,11 +535,24 @@ def credits(release: ReleaseSpec) -> list[ReleaseSpec]:
     return [release, *(replace(release, artist=artist) for artist in artists if len(artists) > 1)]
 
 
+def names_another_record(release: ReleaseSpec, folder: str) -> bool:
+    catno = compact(release.catno or "")
+    extras = PLACEHOLDER_WORDS | set(words(release.label or "")) | set(words(release.catno or "")) | {"untitled", "ep"}
+    named = [
+        segment
+        for segment in SEGMENT.split(own_name(folder))
+        if [word for word in words(segment) if not (is_tag_word(word) or word in extras or catno in word)]
+    ]
+    return len(named) > 1
+
+
 def titled_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    artist = words(release.artist)
     return (
         compact(release.title) == compact(release.catno or "")
         and names_catalogue_number(release.catno, candidate.folder)
-        and credited(release, words(release.artist), candidate)
+        and credited(release, artist, candidate)
+        and not (artist in PLACEHOLDER_ARTISTS and names_another_record(release, candidate.folder))
     )
 
 

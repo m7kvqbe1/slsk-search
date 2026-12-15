@@ -998,3 +998,38 @@ def test_a_folder_whose_tracks_name_another_years_version_is_not_the_release(tit
     release = ReleaseSpec(f"New Order - {title}", "New Order", title, year, "Factory", "FAC 73")
     files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
     assert mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("line", "label", "catno", "folder", "matches"),
+    [
+        (
+            "Various - BD01",
+            "Big Doint",
+            "BD01",
+            "@@x\\Balkan Vinyl\\[Balkan Recordings]\\[BD01] Global Goon - Destroy The Mirror (2014)",
+            False,
+        ),
+        ("Various - BD01", "Big Doint", "BD01", "@@x\\Music\\Various\\[BD01] Various - BD01 (2013)", True),
+        (
+            "Various - MCDE 1206/07",
+            "MCDE",
+            "MCDE 1206/07",
+            "@@x\\house\\labels\\MCDE\\[MCDE 1206-07] Motor City Drum Ensemble - MCDE 1206-07 (2011)",
+            True,
+        ),
+        (
+            "Various - uu006",
+            "unknown - untitled",
+            "uu006",
+            "@@x\\12\\Electronic\\MP3\\VA-Unknown_Untitled_Various_Artists_EP-(UU006)-WEB-2023-BABAS",
+            True,
+        ),
+    ],
+)
+def test_a_catalogue_number_title_under_a_placeholder_artist_cannot_be_another_artists_record(
+    line, label, catno, folder, matches
+):
+    artist, title = line.split(" - ", 1)
+    release = ReleaseSpec(line, artist, title, None, label, catno)
+    assert (mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None) == matches
