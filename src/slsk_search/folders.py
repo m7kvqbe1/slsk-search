@@ -514,8 +514,8 @@ def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate
     )
 
 
-def dated_before(year: int | None, name: str) -> bool:
-    years = [int(found) for found in FULL_YEAR.findall(name)]
+def dated_before(year: int | None, name: str, title: str) -> bool:
+    years = [int(found) for found in FULL_YEAR.findall(name) if found not in FULL_YEAR.findall(title)]
     return year is not None and bool(years) and max(years) < year
 
 
@@ -538,7 +538,7 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
     if derived:
         return derived
 
-    if artist in PLACEHOLDER_ARTISTS and dated_before(release.year, own_name(candidate.folder)):
+    if artist in PLACEHOLDER_ARTISTS and dated_before(release.year, own_name(candidate.folder), release.title):
         return "dated before the release"
 
     if is_placeholder(artist, title):

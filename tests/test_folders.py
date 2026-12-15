@@ -1173,3 +1173,16 @@ def test_a_placeholder_title_can_follow_its_catalogue_number(folder, reason):
         "NUG-NET-01",
     )
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+def test_a_year_in_the_title_is_not_the_folders_date():
+    release = ReleaseSpec(
+        "Various - Nug-Net Class of 2021 Part 1",
+        "Various",
+        "Nug-Net Class of 2021 Part 1",
+        2022,
+        "Nug-Net",
+        "NUG-NET-01",
+    )
+    folder = "@@x\\!Nug-Net\\[NUG-NET-01] Various - Nug-Net Class of 2021 Part 1"
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) is None
