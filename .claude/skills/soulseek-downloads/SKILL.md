@@ -27,7 +27,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 | Command | Does |
 | --- | --- |
 | `slsk status --json` | Totals, service heartbeat, downloads in flight, problem releases, recent events |
-| `slsk add FILE --json` | Adds one `Artist - Title` release per line (`-` reads stdin); duplicates are ignored |
+| `slsk add FILE --json` | Adds a JSON list of releases, or one `Artist - Title` per line (`-` reads stdin); duplicates are ignored |
 | `slsk list --status given_up --json` | Lists releases, optionally by status (`pending`, `found`, `downloading`, `done`, `given_up`, `skipped`) |
 | `slsk retry ID… --json` / `slsk retry --given-up --json` | Clears attempts and searches again straight away |
 | `slsk skip ID… --json` | Stops looking for a release |
@@ -40,11 +40,11 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 
 `pending` → searched → `found` (candidate folders stored) → `downloading` → `done`.
 
-- A failed source, one that hasn't started sending within `start_timeout` (default 20 min), or one that stalls once started (`stall_timeout`, default 1 h) is dropped and the next candidate starts. Up to `max_active_releases` (20) are in flight at once, most of them waiting in users' upload queues, so `downloading` with 0 bytes is normal.
+- A failed source, one that hasn't started sending within `start_timeout` (default 20 min), or one that sends less than 1 MB in `stall_timeout` (default 1 h) is dropped and the next candidate starts. Up to `max_active_releases` (20) are in flight at once, most of them waiting in users' upload queues, so `downloading` with 0 bytes is normal.
 - When no candidates are left, or none matched, the release goes back to `pending` with a backoff (1 h, 4 h, 12 h, then daily). In `status` these show as `problems` with `status: waiting`.
 - After `max_attempts` searches (default 8) it becomes `given_up`.
 - A release that finishes with fewer tracks than most copies seen stays `done` but keeps being searched for a fuller copy (`totals.upgrading` in the status). While a fuller copy downloads, the release shows as `found`/`downloading`, so `done` can dip briefly; a failed upgrade returns it to `done`.
-- A folder only matches when the title appears unbroken in the folder's own name and the artist in its path (short titles like `#4` and one-letter artists like `.g` must sit right next to each other; see the README). Stray words in the title, like "(Remastered)" or label names, are the usual reason a release is never found. `EP` and `LP` don't matter.
+- A folder only matches when the title appears unbroken in the folder's own name and the artist in its path (short titles like `#7` and one-letter artists like `.k` must sit right next to each other; see `docs/how-it-decides.md`). Stray words in the title, like "(Remastered)" or label names, are the usual reason a release is never found. `EP` and `LP` don't matter.
 - If a finished release turns out to be the wrong record, stop the service, tell the user, and don't delete anything in their music folder without asking.
 
 ## Starting a run
@@ -52,7 +52,7 @@ Every command takes `--json` except `run`, `login` and `watch`. Use JSON when yo
 1. `slsk status --json`. If the config or login is missing, ask the user to run `! uv run slsk init` and `! uv run slsk login`. Never ask for the password in chat.
 2. Lists usually come as a JSON array of `{"artist", "title", "year", "label", "catno"}` objects; `slsk add` takes that file as it is. Plain text also works, one `Artist - Title` per line, with catalogue numbers, years and format tags left out of the line.
 3. `slsk add list.json --json` and report how many were added. If `invalid` isn't empty, tell the user which items were skipped and why.
-4. If `service.running` is false, ask before installing the launchd agent (`slsk service install --keep-awake`). It survives logouts and reboots; `--keep-awake` stops the Mac sleeping on mains power. For a short supervised session, `slsk run` in a background shell works too.
+4. If `service.running` is false, ask before installing the launchd agent (`slsk service install --keep-awake`). It survives logouts and reboots; `--keep-awake` stops the Mac idle-sleeping, on battery too (closing the lid still sleeps it). For a short supervised session, `slsk run` in a background shell works too.
 
 ## Supervising (every ~30 minutes on a /loop)
 
