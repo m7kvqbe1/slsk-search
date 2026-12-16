@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.3 (2026-12-16)
+
+### Bug Fixes
+
+- Leave out tracks too small to be audio when looking for a fuller copy
+  ([`ce42a2e`](https://github.com/m7kvqbe1/slsk-search/commit/ce42a2ec6955f5228cdbecf97ee07785fc7b4a1a))
+
+
 ## v0.2.2 (2026-12-16)
 
 ### Bug Fixes
