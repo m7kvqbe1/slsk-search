@@ -1,0 +1,51 @@
+# CHANGELOG
+
+<!-- version list -->
+
+## v0.1.1 (2026-12-16)
+
+### Bug Fixes
+
+- Wait to search again when a search only finds folders already tried
+  ([`a132017`](https://github.com/m7kvqbe1/slsk-search/commit/a1320172e7731e6240de64e4689c418d93c72b7c))
+
+### Build System
+
+- Add a commit-msg hook that runs commitlint
+  ([`ffba3db`](https://github.com/m7kvqbe1/slsk-search/commit/ffba3dbd9d16b17b4b2827e076aba7f951f1f227))
+
+- Configure semantic-release
+  ([`7d774c8`](https://github.com/m7kvqbe1/slsk-search/commit/7d774c8ff70fb5a7bf3c304f7d94f49ca88d6378))
+
+### Continuous Integration
+
+- Check commit messages follow Conventional Commits
+  ([`f4f92d5`](https://github.com/m7kvqbe1/slsk-search/commit/f4f92d5192fe30388e3f995915d2b7402f60ae00))
+
+- Fail while fixup commits are waiting to be squashed
+  ([`e1bdff3`](https://github.com/m7kvqbe1/slsk-search/commit/e1bdff3d1483b59ac147492b8c8d68d59cd3f3ba))
+
+- Pin setup-uv to a published version
+  ([`1cd1762`](https://github.com/m7kvqbe1/slsk-search/commit/1cd1762249522bfa18c847ca6199955705dd2b1d))
+
+- Run linters and tests, and release from main
+  ([`ab9346f`](https://github.com/m7kvqbe1/slsk-search/commit/ab9346f944a7769241e31793c4801729b5f30d4e))
+
+### Documentation
+
+- Describe commit conventions and releases
+  ([`f46823f`](https://github.com/m7kvqbe1/slsk-search/commit/f46823f58f9e696141ea08758f0d742b4605419b))
+
+- Explain how to turn on the commit-msg hook
+  ([`de3ef06`](https://github.com/m7kvqbe1/slsk-search/commit/de3ef062454a45d0ce01addc608121f244cb1f66))
+
+- Mention the commit message and fixup checks
+  ([`6b6f289`](https://github.com/m7kvqbe1/slsk-search/commit/6b6f28951e3253b55f6300ec47066bddd7006ad5))
+
+- Use made-up releases in the decision rules
+  ([`cbe7ffb`](https://github.com/m7kvqbe1/slsk-search/commit/cbe7ffbc358420be591ed0bc43218dbf9e198fb0))
+
+
+## v0.1.0 (2026-12-16)
+
+- Initial Release
