@@ -418,6 +418,13 @@ class Store:
             if not candidates:
                 return self.schedule_retry(connection, release_id, "no matching folders", policy, now)
 
+            usable = connection.execute(
+                "SELECT COUNT(*) FROM candidates WHERE release_id = ? AND outcome IS NULL", (release_id,)
+            ).fetchone()[0]
+
+            if not usable:
+                return self.schedule_retry(connection, release_id, "only folders already tried", policy, now)
+
             connection.execute(
                 "UPDATE releases SET status = 'found', last_error = NULL WHERE id = ?",
                 (release_id,),

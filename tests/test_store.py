@@ -364,3 +364,26 @@ def test_partials_include_a_lone_track_of_a_various_artists_release(store):
     finished_with(store, single, "bob", names=("Truant.flac",))
 
     assert store.partials() == [lone.id]
+
+
+def test_a_search_that_only_finds_rejected_folders_waits_to_search_again(store):
+    release = add_one(store)
+    store.record_search(release.id, [candidate("alice")], POLICY, now=0)
+    _, wrong = store.next_download([])
+    store.reject_candidate(wrong.id, "a DJ's edit", POLICY, now=5)
+
+    assert store.record_search(release.id, [candidate("alice")], POLICY, now=10) == "pending"
+    searched = store.release(release.id)
+    assert (searched.status, searched.next_attempt_at) == ("pending", 10 + 600)
+
+
+def test_an_upgrade_search_that_only_finds_the_copy_it_has_keeps_that_copy(store):
+    release = add_one(store)
+    chosen = finished_with(store, release, "alice", upgrade_from=1, upgrade_at=10)
+
+    assert (
+        store.record_search(release.id, [candidate("alice", names=("01.flac", "02.flac", "03.flac"))], POLICY, now=20)
+        == "done"
+    )
+    searched = store.release(release.id)
+    assert (searched.status, searched.candidate_id) == ("done", chosen.id)
