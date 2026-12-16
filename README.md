@@ -19,17 +19,17 @@ If the username doesn't exist yet, Soulseek registers it on your first login. Ed
 ## Usage
 
 ```sh
-uv run slsk add wanted.json      # a JSON list of releases (below)
-uv run slsk add eps.txt          # or one "Artist - Title" per line; # comments and blank lines are ignored
-uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes where it left off
-uv run slsk run --until-done     # exit once nothing is due or in flight
-uv run slsk status               # progress summary (--json for agents)
-uv run slsk watch                # live dashboard in the terminal
+uv run slsk add wanted.json          # a JSON list of releases (below)
+uv run slsk add eps.txt              # or one "Artist - Title" per line; # comments and blank lines are ignored
+uv run slsk run                      # foreground; Ctrl-C stops it, and it resumes where it left off
+uv run slsk run --until-done         # exit once nothing is due or in flight
+uv run slsk status                   # progress summary (--json for agents)
+uv run slsk watch                    # live dashboard in the terminal
 uv run slsk list --status given_up   # releases in a state (repeat --status for several)
-uv run slsk retry --given-up     # search again for everything that was given up
-uv run slsk retry 12 15          # or these waiting, given-up or skipped releases, now
-uv run slsk skip 12 15           # stop looking for these releases
-uv run slsk upgrade --partials   # look for fuller copies of releases that came in partial (or give ids)
+uv run slsk retry --given-up         # search again for everything that was given up
+uv run slsk retry 12 15              # or these waiting, given-up or skipped releases, now
+uv run slsk skip 12 15               # stop looking for these releases
+uv run slsk upgrade --partials       # look for fuller copies of releases that came in partial (or give ids)
 ```
 
 A JSON list looks like this. `artist` and `title` are required; `year`, `label` and `catno` are optional and kept with the release:
