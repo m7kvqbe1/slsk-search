@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.6 (2026-12-16)
+
+### Bug Fixes
+
+- Search due releases in the order they came due so partial copies aren't starved
+  ([`8558f87`](https://github.com/m7kvqbe1/slsk-search/commit/8558f870fca47a316dd53a9866d08598316e1ece))
+
+
 ## v0.2.5 (2026-12-16)
 
 ### Bug Fixes
