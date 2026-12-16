@@ -456,3 +456,13 @@ def test_partials_include_a_lone_file_that_is_not_the_title_track(store):
     finished_with(store, title, "bob", names=("01 Kit Arlo - Obsolate.mp3",))
 
     assert store.partials() == [other.id]
+
+
+def test_a_partial_copy_is_not_starved_by_wanted_releases_that_keep_coming_due(store):
+    partial, wanted, new = add_one(store, "A - One"), add_one(store, "B - Two"), add_one(store, "C - Three")
+    finished_with(store, partial, "alice", upgrade_from=1, upgrade_at=50)
+    store.record_search(wanted.id, [], POLICY, now=40)
+
+    assert store.next_due(now=200).id == new.id
+    store.skip([new.id], now=200)
+    assert store.next_due(now=200).id == partial.id

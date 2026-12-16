@@ -348,7 +348,7 @@ class Store:
         row = self.connection.execute(
             "SELECT * FROM releases WHERE next_attempt_at <= ? "
             "AND (status = 'pending' OR (status = 'done' AND upgrade_from IS NOT NULL)) "
-            "ORDER BY status = 'done', attempts, id LIMIT 1",
+            "ORDER BY NOT (status = 'pending' AND attempts = 0), next_attempt_at, id LIMIT 1",
             (now,),
         ).fetchone()
         return to_release(row) if row else None
