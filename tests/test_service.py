@@ -725,3 +725,24 @@ def test_a_search_that_never_returns_is_given_up_on(store, config, monkeypatch, 
     assert searched.line == "Burial - Kindred EP"
     assert store.releases()[0].attempts == 0
     assert "searching for Burial Kindred EP took over" in caplog.text
+
+
+def test_a_copy_with_a_track_too_small_to_be_audio_is_kept_and_searched_for_again(store, config):
+    clock = Clock()
+    broken = search_result(
+        "alice",
+        [
+            file_data("@@alice\\Burial - Kindred EP\\01 Kindred.mp3", size=30_000_000, bitrate=320),
+            file_data("@@alice\\Burial - Kindred EP\\02 Loner.mp3", size=20_000_000, bitrate=320),
+            file_data("@@alice\\Burial - Kindred EP\\03 Ashtray Wasp.mp3", size=1162, bitrate=320),
+        ],
+    )
+    gateway = FakeGateway(results={QUERY: [broken]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    release = store.releases()[0]
+    assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 2, clock.now + 60)

@@ -5,7 +5,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .folders import FolderCandidate, FolderFile, is_lone_track_of_many, is_partial, matches_release, skips_tracks
+from .folders import (
+    FolderCandidate,
+    FolderFile,
+    is_lone_track_of_many,
+    is_partial,
+    matches_release,
+    skips_tracks,
+    stubs,
+)
 from .releases import ReleaseSpec
 
 ADDED_COLUMNS = {
@@ -599,6 +607,7 @@ class Store:
                 is_partial(len(self.files(release.candidate_id)), self.copy_sizes(release))
                 or skips_tracks([file.name for file in self.candidate(release.candidate_id).files])
                 or is_lone_track_of_many(release.spec, len(self.files(release.candidate_id)))
+                or stubs([(file.remote_path, file.size) for file in self.files(release.candidate_id)]) > 0
             )
         ]
 

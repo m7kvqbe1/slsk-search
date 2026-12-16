@@ -12,6 +12,7 @@ from aioslsk.search.model import SearchResult
 from .matches import LOSSLESS_EXTENSIONS, file_extension, format_rank
 from .releases import ReleaseSpec, tokens, words
 
+STUB_SIZE = 100_000
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
 TAG = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
@@ -729,6 +730,11 @@ def skips_tracks(names: list[str]) -> bool:
         and len(names) == len(found) == len(set(found))
         and found not in (list(range(len(found))), list(range(1, len(found) + 1)))
     )
+
+
+def stubs(files: list[tuple[str, int]]) -> int:
+    sizes = [size for path, size in files if is_audio(path) and "htoa" not in path.lower()]
+    return sum(size < STUB_SIZE and size * 20 < max(sizes) for size in sizes)
 
 
 def is_lone_track_of_many(release: ReleaseSpec, tracks: int) -> bool:

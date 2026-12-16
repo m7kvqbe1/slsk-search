@@ -1,4 +1,5 @@
 import sqlite3
+from dataclasses import replace
 
 import pytest
 
@@ -413,3 +414,16 @@ def test_the_idle_search_includes_given_up_releases(store):
 
     assert store.release(release.id).status == "given_up"
     assert store.next_idle(now=100, gap=60).id == release.id
+
+
+def test_partials_include_a_copy_with_a_track_too_small_to_be_audio(store):
+    broken, whole = add_one(store, "A - One"), add_one(store, "B - Two")
+    for release, username, sizes in ((broken, "alice", (30_000_000, 1162)), (whole, "bob", (30_000_000, 20_000_000))):
+        folder = f"@@{username}\\{release.line}"
+        files = tuple(FolderFile(f"{folder}\\0{n}.mp3", size) for n, size in enumerate(sizes, 1))
+        store.record_search(release.id, [replace(candidate(username, folder), files=files)], POLICY, now=0)
+        _, chosen = store.next_download([])
+        start(store, release.id, chosen)
+        store.complete(release.id, now=20, upgrade_from=None, upgrade_at=0)
+
+    assert store.partials() == [broken.id]

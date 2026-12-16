@@ -10,6 +10,7 @@ from slsk_search.folders import (
     single_format,
     skips_tracks,
     split_remote_path,
+    stubs,
     to_folder_file,
 )
 from slsk_search.releases import ReleaseSpec, parse_release
@@ -1211,3 +1212,16 @@ def test_a_catalogue_number_can_come_before_the_artist_of_a_short_title(folder, 
 def test_a_self_titled_release_can_be_named_by_artist_and_catalogue_number(folder, reason):
     release = ReleaseSpec("Trybet - Trybet", "Trybet", "Trybet", 1994, "Dance Raw", "DR003")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("files", "expected"),
+    [
+        ((("01.mp3", 30_000_000), ("02.mp3", 1162)), 1),
+        ((("01.mp3", 30_000_000), ("cover.jpg", 1162)), 0),
+        ((("00. (HTOA).flac", 22977), ("01.flac", 40_000_000)), 0),
+        ((("01.mp3", 90_000), ("02.mp3", 80_000)), 0),
+    ],
+)
+def test_stubs_count_audio_files_too_small_to_hold_a_track(files, expected):
+    assert stubs(list(files)) == expected

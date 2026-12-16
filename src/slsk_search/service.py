@@ -21,6 +21,7 @@ from .folders import (
     release_files,
     single_format,
     skips_tracks,
+    stubs,
 )
 from .network import Gateway, TransferStatus
 from .releases import UNSAFE_PATH_CHARACTERS, tokens
@@ -259,12 +260,14 @@ class Service:
         replaced = upgrading(release) and self.swap_in(download)
         tracks = len(download.files)
         names = [file.name for file in download.candidate.files]
+        broken = stubs([(file.remote_path, file.size) for file in download.files])
         missing = (
             is_partial(tracks, self.store.copy_sizes(release))
             or skips_tracks(names)
             or is_lone_track_of_many(release.spec, tracks)
+            or broken > 0
         )
-        upgrade_from = tracks if missing else None
+        upgrade_from = tracks - broken if missing else None
         upgrade_at = self.clock() + self.policy.backoff[0] if upgrade_from else 0
         self.store.complete(release.id, self.clock(), upgrade_from, upgrade_at)
         detail = f", replacing the {release.upgrade_from}-track copy" if replaced else ""
