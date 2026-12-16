@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.ref_name }}
       - run: git reset --hard ${{ github.sha }}
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
