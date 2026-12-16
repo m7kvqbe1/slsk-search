@@ -25,7 +25,7 @@ uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes w
 uv run slsk run --until-done     # exit once nothing is due or in flight
 uv run slsk status               # progress summary (--json for agents)
 uv run slsk watch                # live dashboard in the terminal
-uv run slsk list --status given_up
+uv run slsk list --status given_up   # releases in a state (repeat --status for several)
 uv run slsk retry --given-up     # search again for everything that was given up
 uv run slsk retry 12 15          # or these waiting, given-up or skipped releases, now
 uv run slsk skip 12 15           # stop looking for these releases
