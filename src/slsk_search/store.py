@@ -579,13 +579,15 @@ class Store:
         ).rowcount
 
     def want_upgrades(self, release_ids: Iterable[int], now: float) -> int:
-        ids = tuple(release_ids)
-        return self.connection.execute(
-            "UPDATE releases SET upgrade_from = (SELECT COUNT(*) FROM files WHERE candidate_id = releases.candidate_id), "
-            f"attempts = 0, next_attempt_at = ?, updated_at = ? WHERE id IN ({placeholders(ids)}) "
-            "AND status = 'done' AND candidate_id IS NOT NULL",
-            (now, now, *ids),
-        ).rowcount
+        releases = [release for release in map(self.release, release_ids) if release and release.status == "done"]
+        chosen = [(release, self.files(release.candidate_id)) for release in releases if release.candidate_id]
+        with self.transaction() as connection:
+            for release, files in chosen:
+                connection.execute(
+                    "UPDATE releases SET upgrade_from = ?, attempts = 0, next_attempt_at = ?, updated_at = ? WHERE id = ?",
+                    (len(files) - stubs([(file.remote_path, file.size) for file in files]), now, now, release.id),
+                )
+        return len(chosen)
 
     def upgrading(self) -> int:
         return self.connection.execute("SELECT COUNT(*) FROM releases WHERE upgrade_from IS NOT NULL").fetchone()[0]

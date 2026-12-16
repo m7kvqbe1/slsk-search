@@ -416,14 +416,27 @@ def test_the_idle_search_includes_given_up_releases(store):
     assert store.next_idle(now=100, gap=60).id == release.id
 
 
+def finished_with_sizes(store, release, username, sizes):
+    folder = f"@@{username}\\{release.line}"
+    files = tuple(FolderFile(f"{folder}\\0{n}.mp3", size) for n, size in enumerate(sizes, 1))
+    store.record_search(release.id, [replace(candidate(username, folder), files=files)], POLICY, now=0)
+    _, chosen = store.next_download([])
+    start(store, release.id, chosen)
+    store.complete(release.id, now=20, upgrade_from=None, upgrade_at=0)
+
+
 def test_partials_include_a_copy_with_a_track_too_small_to_be_audio(store):
     broken, whole = add_one(store, "A - One"), add_one(store, "B - Two")
-    for release, username, sizes in ((broken, "alice", (30_000_000, 1162)), (whole, "bob", (30_000_000, 20_000_000))):
-        folder = f"@@{username}\\{release.line}"
-        files = tuple(FolderFile(f"{folder}\\0{n}.mp3", size) for n, size in enumerate(sizes, 1))
-        store.record_search(release.id, [replace(candidate(username, folder), files=files)], POLICY, now=0)
-        _, chosen = store.next_download([])
-        start(store, release.id, chosen)
-        store.complete(release.id, now=20, upgrade_from=None, upgrade_at=0)
+    finished_with_sizes(store, broken, "alice", (30_000_000, 1162))
+    finished_with_sizes(store, whole, "bob", (30_000_000, 20_000_000))
 
     assert store.partials() == [broken.id]
+
+
+def test_looking_for_a_fuller_copy_does_not_count_a_track_too_small_to_be_audio(store):
+    broken = add_one(store)
+    finished_with_sizes(store, broken, "alice", (30_000_000, 20_000_000, 1162))
+
+    store.want_upgrades([broken.id], now=50)
+
+    assert store.release(broken.id).upgrade_from == 2
