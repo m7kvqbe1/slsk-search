@@ -35,7 +35,7 @@ uv run slsk upgrade --partials       # look for fuller copies of releases that c
 A JSON list looks like this. `artist` and `title` are required; `year`, `label` and `catno` are optional and kept with the release:
 
 ```json
-[{"artist": ".g", "title": "Chicken Coma", "year": 2012, "label": "Real Tone Records", "catno": "RTR 061"}]
+[{"artist": "Example Artist", "title": "Example EP", "year": 2020, "label": "Example Records", "catno": "EXR 001"}]
 ```
 
 Discogs conventions are cleaned up: a `(2)` suffix or trailing `*` on the artist is dropped, and `catno: "none"` or `year: 0` count as missing. Invalid items, including ones with nothing searchable (such as `##### - #####`), are listed by position and skipped; the rest are still added. Releases already on the list are ignored, so re-adding an updated file is safe.
