@@ -22,10 +22,12 @@ If the username doesn't exist yet, Soulseek registers it on your first login. Ed
 uv run slsk add wanted.json      # a JSON list of releases (below)
 uv run slsk add eps.txt          # or one "Artist - Title" per line; # comments and blank lines are ignored
 uv run slsk run                  # foreground; Ctrl-C stops it, and it resumes where it left off
+uv run slsk run --until-done     # exit once nothing is due or in flight
 uv run slsk status               # progress summary (--json for agents)
 uv run slsk watch                # live dashboard in the terminal
 uv run slsk list --status given_up
 uv run slsk retry --given-up     # search again for everything that was given up
+uv run slsk retry 12 15          # or these waiting, given-up or skipped releases, now
 uv run slsk skip 12 15           # stop looking for these releases
 uv run slsk upgrade --partials   # look for fuller copies of releases that came in partial (or give ids)
 ```
@@ -49,7 +51,7 @@ uv run slsk service uninstall              # stops it; shutting down cleanly tak
 
 The agent runs at normal priority: as a background process macOS starved it of CPU on battery power. After pulling a change to the agent itself, run `uninstall` then `install` so launchd picks up the new settings.
 
-Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about 10 days). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets crashes, since errors are already in `service.log` and it isn't rotated.
+Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about two months at a typical 1 MB a day). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets crashes, since errors are already in `service.log` and it isn't rotated.
 
 ### One-off searches
 
@@ -78,7 +80,7 @@ stateDiagram-v2
 
 - **Matching:** a folder counts only if the title appears unbroken in the folder's own name and the artist in its path. Short titles, one-word artists, placeholder artists like `Various`, sequels, remixes, other years' versions and compilations are held to stricter rules.
 - **Whole folders:** it fetches the folder's full contents, in one format, skipping duplicates. `min_bitrate` applies even when the bitrate isn't reported.
-- **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, then speed.
+- **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, more tracks, higher bitrate, a shorter queue, then speed.
 - **Downloads:** up to `max_active_releases` (20) at once, never two from the same user.
 - **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, up to 8 times.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
