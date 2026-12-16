@@ -39,8 +39,7 @@ commit_message = "chore(release): {version}"
 tag_format = "v{version}"
 allow_zero_version = true
 major_on_zero = false
-build_command = "uv lock && uv build"
-assets = ["uv.lock"]
+build_command = "uv lock --upgrade-package slsk-search && git add uv.lock && uv build"
 
 [tool.semantic_release.branches.main]
 match = "main"
