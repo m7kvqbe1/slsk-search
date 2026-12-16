@@ -708,3 +708,20 @@ def test_searching_a_given_up_release_again_does_not_announce_it_again(store, co
         run(service.search_next())
 
     assert [event.kind for event in store.events()].count("given_up") == 1
+
+
+class HangingSearchGateway(FakeGateway):
+    async def search(self, query, window):
+        await asyncio.Event().wait()
+
+
+def test_a_search_that_never_returns_is_given_up_on(store, config, monkeypatch, caplog):
+    monkeypatch.setattr(service_module, "GATEWAY_TIMEOUT", 0.01)
+    store.add([parse_release("Burial - Kindred EP")], now=0)
+    service = make_service(store, config, HangingSearchGateway())
+
+    searched = run(asyncio.wait_for(service.search_next(), timeout=2))
+
+    assert searched.line == "Burial - Kindred EP"
+    assert store.releases()[0].attempts == 0
+    assert "searching for Burial Kindred EP took over" in caplog.text

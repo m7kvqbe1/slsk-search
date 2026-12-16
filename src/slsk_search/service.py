@@ -111,7 +111,15 @@ class Service:
             return release
 
         queries = release.spec.queries
-        results = await self.gateway.search(queries[release.attempts % len(queries)], self.config.search_window)
+        query = queries[release.attempts % len(queries)]
+        limit = self.config.search_window + GATEWAY_TIMEOUT
+
+        try:
+            results = await asyncio.wait_for(self.gateway.search(query, self.config.search_window), limit)
+        except TimeoutError:
+            logger.warning("searching for %s took over %s s, carrying on", query, round(limit))
+            return release
+
         ranked = rank_folders(
             release.spec, results, self.config.formats, self.config.min_bitrate, self.config.max_candidates
         )
