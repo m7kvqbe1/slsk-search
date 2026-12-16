@@ -110,8 +110,9 @@ The recording at the top uses made-up releases and users. To make it again, run 
 ## Development
 
 ```sh
+git config core.hooksPath .githooks   # once per clone: check commit messages before they're made
 uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fix: …`, `feat: …`, `docs: …`). CI runs the linters and tests on every push and pull request, checks new commit messages with [commitlint](https://commitlint.js.org/), and fails while `fixup!`, `squash!` or `amend!` commits are waiting to be squashed. When main passes, [python-semantic-release](https://python-semantic-release.readthedocs.io/) works out the next version from the commits since the last tag: `fix` bumps the patch version and `feat` the minor version (major stays at 0 until 1.0.0). It updates `pyproject.toml`, `uv.lock` and `CHANGELOG.md`, tags the release and publishes it on GitHub with the built package attached. Other types, such as `docs`, `test` or `ci`, don't make a release.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fix: …`, `feat: …`, `docs: …`). CI runs the linters and tests on every push and pull request, checks new commit messages with [commitlint](https://commitlint.js.org/) (the `commit-msg` hook in `.githooks` runs the same check locally, and needs `npx`), and fails while `fixup!`, `squash!` or `amend!` commits are waiting to be squashed. When main passes, [python-semantic-release](https://python-semantic-release.readthedocs.io/) works out the next version from the commits since the last tag: `fix` bumps the patch version and `feat` the minor version (major stays at 0 until 1.0.0). It updates `pyproject.toml`, `uv.lock` and `CHANGELOG.md`, tags the release and publishes it on GitHub with the built package attached. Other types, such as `docs`, `test` or `ci`, don't make a release.
