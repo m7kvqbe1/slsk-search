@@ -37,7 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     login = commands.add_parser("login", help="check credentials and save the password to the Keychain")
     login.add_argument("username", nargs="?", help="Soulseek username (default: from config)")
 
-    add = commands.add_parser("add", help="add releases (one 'Artist - Title' per line) to the wanted list")
+    add = commands.add_parser(
+        "add", help="add releases (a JSON list or one 'Artist - Title' per line) to the wanted list"
+    )
     add.add_argument("file", type=Path, help="file of releases, or - for stdin")
     add_json_flag(add)
 
@@ -58,7 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     upgrade = commands.add_parser("upgrade", help="look for a fuller copy of finished releases")
     upgrade.add_argument("ids", nargs="*", type=int, help="release ids")
-    upgrade.add_argument("--partials", action="store_true", help="every release with fewer tracks than most copies")
+    upgrade.add_argument("--partials", action="store_true", help="every release that came in partial")
     add_json_flag(upgrade)
 
     run = commands.add_parser("run", help="run the search and download service in the foreground")
