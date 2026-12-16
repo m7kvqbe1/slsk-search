@@ -332,12 +332,12 @@ def test_partials_are_done_releases_with_fewer_tracks_than_most_copies(store):
 
 
 def test_copies_that_no_longer_match_do_not_make_a_release_partial(store):
-    release = add_one(store)
-    best_of = "@@x\\Burial\\Kindred EP - The Best Of Burial"
+    release = add_one(store, "Burial - Truant")
+    best_of = "@@x\\Burial\\Truant - The Best Of Burial"
     store.record_search(
         release.id,
         [
-            candidate("alice", names=("01.flac",)),
+            candidate("alice", folder="@@x\\Burial - Truant", names=("01.flac",)),
             candidate("bob", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
             candidate("carol", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
         ],
@@ -440,3 +440,11 @@ def test_looking_for_a_fuller_copy_does_not_count_a_track_too_small_to_be_audio(
     store.want_upgrades([broken.id], now=50)
 
     assert store.release(broken.id).upgrade_from == 2
+
+
+def test_partials_include_an_ep_that_arrives_as_a_single_file(store):
+    ep, single = add_one(store, "Kit Arlo - Room 9 E.P."), add_one(store, "Kit Arlo - Epilogue")
+    finished_with(store, ep, "alice", names=("01 Room 9.mp3",))
+    finished_with(store, single, "bob", names=("Epilogue.mp3",))
+
+    assert store.partials() == [ep.id]

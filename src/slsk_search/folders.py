@@ -738,7 +738,7 @@ def stubs(files: list[tuple[str, int]]) -> int:
 
 
 def is_lone_track_of_many(release: ReleaseSpec, tracks: int) -> bool:
-    return tracks == 1 and words(release.artist) in PLACEHOLDER_ARTISTS
+    return tracks == 1 and (words(release.artist) in PLACEHOLDER_ARTISTS or "ep" in words(release.title))
 
 
 def is_partial(tracks: int, copies: list[int]) -> bool:
