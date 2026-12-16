@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.1 (2026-12-16)
+
+### Bug Fixes
+
+- Give up on a search that never returns so the search loop carries on
+  ([`72356bd`](https://github.com/m7kvqbe1/slsk-search/commit/72356bda2865406ef639b11c784101187d8284d0))
+
+
 ## v0.2.0 (2026-12-16)
 
 ### Build System
