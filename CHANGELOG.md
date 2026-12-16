@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.4 (2026-12-16)
+
+### Bug Fixes
+
+- Treat an EP that arrives as a single file as partial
+  ([`7b552e8`](https://github.com/m7kvqbe1/slsk-search/commit/7b552e821114903527883a848e8707957b58f7e6))
+
+
 ## v0.2.3 (2026-12-16)
 
 ### Bug Fixes
