@@ -1,0 +1,30 @@
+name: Check for fixup! commits
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-for-fixup-commits:
+    name: Check for fixup! commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for fixup! commits
+        shell: bash
+        env:
+          FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TO: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ $(git log --pretty=oneline -E --grep='^(fixup|squash|amend)!' "$FROM..$TO") ]]; then
+            echo "fixup! commits found. Squash these before merging."
+            exit 1
+          fi
