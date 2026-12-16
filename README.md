@@ -65,6 +65,7 @@ stateDiagram-v2
     pending --> found: search finds matching folders
     pending --> pending: nothing matched, wait 1 h, 4 h, 12 h, then daily
     pending --> given_up: 8 searches without a match
+    given_up --> found: a search while nothing else is due finds a match
     found --> downloading: a slot is free
     downloading --> found: source fails or stalls, next candidate
     downloading --> pending: no candidates left
@@ -82,7 +83,8 @@ stateDiagram-v2
 - **Whole folders:** it fetches the folder's full contents, in one format, skipping duplicates. `min_bitrate` applies even when the bitrate isn't reported.
 - **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, more tracks, higher bitrate, a shorter queue, then speed.
 - **Downloads:** up to `max_active_releases` (20) at once, never two from the same user.
-- **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, up to 8 times.
+- **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, and after 8 searches it's marked `given_up`.
+- **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
 - **Searches** alternate between the full wording and a shorter core wording, 30 s apart.
 

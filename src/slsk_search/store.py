@@ -14,6 +14,7 @@ ADDED_COLUMNS = {
     "catno": "TEXT",
     "upgrade_from": "INTEGER",
     "progress_bytes": "INTEGER",
+    "searched_at": "REAL",
 }
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
@@ -36,7 +37,8 @@ CREATE TABLE IF NOT EXISTS releases (
     label TEXT,
     catno TEXT,
     upgrade_from INTEGER,
-    progress_bytes INTEGER
+    progress_bytes INTEGER,
+    searched_at REAL
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -119,6 +121,7 @@ class Release:
     catno: str | None
     upgrade_from: int | None
     progress_bytes: int | None
+    searched_at: float | None
 
     @property
     def spec(self) -> ReleaseSpec:
@@ -341,6 +344,15 @@ class Store:
         ).fetchone()
         return to_release(row) if row else None
 
+    def next_idle(self, now: float, gap: float) -> Release | None:
+        row = self.connection.execute(
+            "SELECT * FROM releases WHERE status IN ('pending', 'given_up') "
+            "AND (searched_at IS NULL OR searched_at <= ?) "
+            "ORDER BY searched_at IS NOT NULL, searched_at, id LIMIT 1",
+            (now - gap,),
+        ).fetchone()
+        return to_release(row) if row else None
+
     def candidates(self, release_id: int) -> list[StoredCandidate]:
         rows = self.connection.execute(
             "SELECT * FROM candidates WHERE release_id = ? ORDER BY rank", (release_id,)
@@ -387,7 +399,8 @@ class Store:
     def record_search(self, release_id: int, candidates: list[FolderCandidate], policy: RetryPolicy, now: float) -> str:
         with self.transaction() as connection:
             connection.execute(
-                "UPDATE releases SET attempts = attempts + 1, updated_at = ? WHERE id = ?", (now, release_id)
+                "UPDATE releases SET attempts = attempts + 1, searched_at = ?, updated_at = ? WHERE id = ?",
+                (now, now, release_id),
             )
             connection.execute(
                 "UPDATE candidates SET outcome = 'stale' WHERE release_id = ? AND outcome IS NULL", (release_id,)

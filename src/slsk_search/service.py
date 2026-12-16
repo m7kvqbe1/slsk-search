@@ -99,7 +99,8 @@ class Service:
         self.store.log(release_id, kind, message, self.clock())
 
     async def search_next(self) -> Release | None:
-        release = self.store.next_due(self.clock())
+        now = self.clock()
+        release = self.store.next_due(now) or self.store.next_idle(now, self.policy.backoff[0])
 
         if release is None:
             return None
@@ -124,7 +125,7 @@ class Service:
 
         self.log(release.id, "searched", f"{release.line}: {self.summary(release, candidates, len(results))}")
 
-        if status == "given_up":
+        if status == "given_up" and release.status != "given_up":
             self.log(release.id, "given_up", f"{release.line}: gave up after {release.attempts + 1} searches")
 
         searched = self.store.release(release.id)

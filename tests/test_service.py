@@ -683,3 +683,28 @@ def test_a_source_that_trickles_in_a_few_bytes_at_a_time_counts_as_stalled(store
     [release] = store.releases()
     assert release.status == "pending"
     assert release.last_error == "stalled for 2 min"
+
+
+def test_when_nothing_is_due_it_searches_the_release_searched_longest_ago(store, config):
+    clock = Clock()
+    config = replace(config, retry_backoff=(60, 86400), max_attempts=8)
+    service = prepared(store, config, FakeGateway(), clock, lines=("Burial - Kindred EP", "Burial - Truant"))
+    clock.now += 61
+    run(service.search_next())
+    run(service.search_next())
+    clock.now += 61
+    assert store.next_due(clock.now) is None
+
+    assert run(service.search_next()).line == "Burial - Kindred EP"
+    assert run(service.search_next()).line == "Burial - Truant"
+    assert run(service.search_next()) is None
+
+
+def test_searching_a_given_up_release_again_does_not_announce_it_again(store, config):
+    clock = Clock()
+    service = prepared(store, config, FakeGateway(), clock)
+    for _ in range(config.max_attempts + 2):
+        clock.now += config.retry_backoff[-1] + 1
+        run(service.search_next())
+
+    assert [event.kind for event in store.events()].count("given_up") == 1

@@ -387,3 +387,29 @@ def test_an_upgrade_search_that_only_finds_the_copy_it_has_keeps_that_copy(store
     )
     searched = store.release(release.id)
     assert (searched.status, searched.candidate_id) == ("done", chosen.id)
+
+
+def test_the_idle_search_picks_the_release_searched_longest_ago(store):
+    for line in ("A - One", "B - Two", "C - Three", "D - Four", "E - Five"):
+        add_one(store, line)
+    one, two, three, four, five = store.releases()
+    store.record_search(one.id, [], POLICY, now=100)
+    store.record_search(two.id, [], POLICY, now=50)
+    store.record_search(three.id, [], POLICY, now=950)
+    store.skip([four.id], now=0)
+    finished_with(store, five, "alice")
+
+    assert store.next_idle(now=1000, gap=60).id == two.id
+    store.record_search(two.id, [], POLICY, now=1000)
+    assert store.next_idle(now=1000, gap=60).id == one.id
+    store.record_search(one.id, [], POLICY, now=1000)
+    assert store.next_idle(now=1000, gap=60) is None
+
+
+def test_the_idle_search_includes_given_up_releases(store):
+    release = add_one(store)
+    for now in range(3):
+        store.record_search(release.id, [], POLICY, now=now)
+
+    assert store.release(release.id).status == "given_up"
+    assert store.next_idle(now=100, gap=60).id == release.id
