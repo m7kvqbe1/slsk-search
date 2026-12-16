@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v0.2.0 (2026-12-16)
+
+### Build System
+
+- Commit uv.lock in releases without attaching it as a download
+  ([`f6c241d`](https://github.com/m7kvqbe1/slsk-search/commit/f6c241db7722b22513bfe3d48862c2fdab17ea77))
+
+### Documentation
+
+- Use made-up names in the agent playbook and bring it up to date
+  ([`3ba8d65`](https://github.com/m7kvqbe1/slsk-search/commit/3ba8d65e3915b301cfc89aea6a65e5890d85a221))
+
+### Features
+
+- Keep searching for missing releases while no search is due
+  ([`53b890e`](https://github.com/m7kvqbe1/slsk-search/commit/53b890e8e6e3d0283dce23552f4f2d9aee81aaef))
+
+
 ## v0.1.1 (2026-12-16)
 
 ### Bug Fixes
