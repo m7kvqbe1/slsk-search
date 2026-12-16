@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.2 (2026-12-16)
+
+### Bug Fixes
+
+- Treat a copy with an audio file too small to hold a track as partial
+  ([`e92d990`](https://github.com/m7kvqbe1/slsk-search/commit/e92d990169a2e21985f1d14e1091f8af8b8114c8))
+
+
 ## v0.2.1 (2026-12-16)
 
 ### Bug Fixes
