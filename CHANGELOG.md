@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.5 (2026-12-16)
+
+### Bug Fixes
+
+- Treat a lone file that isn't the title track as a partial copy
+  ([`e198487`](https://github.com/m7kvqbe1/slsk-search/commit/e198487ca66d7d47550f54d9207446bbcfc83d84))
+
+
 ## v0.2.4 (2026-12-16)
 
 ### Bug Fixes
