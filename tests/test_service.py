@@ -180,7 +180,7 @@ def test_stalled_source_fails_after_timeout_but_progress_resets_the_clock(store,
     run(service.start_downloads())
 
     clock.now += 90
-    gateway.set_all("alice", "downloading", received=10)
+    gateway.set_all("alice", "downloading", received=2_000_000)
     run(service.monitor())
     clock.now += 90
     run(service.monitor())
@@ -667,3 +667,19 @@ def test_a_lone_track_of_a_various_artists_release_is_kept_and_searched_for_agai
 
     release = store.releases()[0]
     assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 1, clock.now + 60)
+
+
+def test_a_source_that_trickles_in_a_few_bytes_at_a_time_counts_as_stalled(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    for received in range(1000, 13000, 1000):
+        clock.now += 10
+        gateway.set_all("alice", "downloading", received=received)
+        run(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "pending"
+    assert release.last_error == "stalled for 2 min"

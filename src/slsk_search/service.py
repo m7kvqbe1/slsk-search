@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 MONITOR_INTERVAL = 5
 GATEWAY_TIMEOUT = 60
 UPGRADES_DIR = ".upgrades"
+MIN_PROGRESS = 1_000_000
 IDLE_SEARCH_POLL = 30
 FAILED_STATES = frozenset({"failed", "aborted"})
 
@@ -321,11 +322,12 @@ class Service:
         now = self.clock()
         statuses = await self.refresh(download)
         failures = [status for status in statuses if status.state in FAILED_STATES]
-        progressed = sum(status.received for status in statuses) > sum(file.bytes for file in download.files)
+        received = sum(status.received for status in statuses)
+        progressed = received >= (download.release.progress_bytes or 0) + MIN_PROGRESS
         idle_for = now - (download.release.progress_at or now)
 
         if progressed:
-            self.store.mark_progress(download.release.id, now)
+            self.store.mark_progress(download.release.id, now, received)
 
         if all(status.state == "complete" for status in statuses):
             await self.complete(download)

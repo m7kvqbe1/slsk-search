@@ -8,7 +8,13 @@ from pathlib import Path
 from .folders import FolderCandidate, FolderFile, is_lone_track_of_many, is_partial, matches_release, skips_tracks
 from .releases import ReleaseSpec
 
-ADDED_COLUMNS = {"year": "INTEGER", "label": "TEXT", "catno": "TEXT", "upgrade_from": "INTEGER"}
+ADDED_COLUMNS = {
+    "year": "INTEGER",
+    "label": "TEXT",
+    "catno": "TEXT",
+    "upgrade_from": "INTEGER",
+    "progress_bytes": "INTEGER",
+}
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
 SCHEMA = """
@@ -29,7 +35,8 @@ CREATE TABLE IF NOT EXISTS releases (
     year INTEGER,
     label TEXT,
     catno TEXT,
-    upgrade_from INTEGER
+    upgrade_from INTEGER,
+    progress_bytes INTEGER
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -111,6 +118,7 @@ class Release:
     label: str | None
     catno: str | None
     upgrade_from: int | None
+    progress_bytes: int | None
 
     @property
     def spec(self) -> ReleaseSpec:
@@ -442,7 +450,7 @@ class Store:
             )
             connection.execute("UPDATE candidates SET outcome = 'active' WHERE id = ?", (candidate_id,))
             connection.execute(
-                "UPDATE releases SET status = 'downloading', candidate_id = ?, progress_at = ?, updated_at = ? "
+                "UPDATE releases SET status = 'downloading', candidate_id = ?, progress_at = ?, progress_bytes = 0, updated_at = ? "
                 "WHERE id = ?",
                 (candidate_id, now, now, release_id),
             )
@@ -467,9 +475,10 @@ class Store:
             (new, len(old) + 1, candidate_id, len(old), old),
         )
 
-    def mark_progress(self, release_id: int, now: float) -> None:
+    def mark_progress(self, release_id: int, now: float, received: int) -> None:
         self.connection.execute(
-            "UPDATE releases SET progress_at = ?, updated_at = ? WHERE id = ?", (now, now, release_id)
+            "UPDATE releases SET progress_at = ?, progress_bytes = ?, updated_at = ? WHERE id = ?",
+            (now, received, now, release_id),
         )
 
     def shift_progress_clocks(self, seconds: float) -> None:

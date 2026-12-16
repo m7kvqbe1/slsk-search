@@ -36,7 +36,7 @@ max_active_releases = 20
 # Seconds to wait for a source to send its first bytes before trying the next one.
 start_timeout = 1200
 
-# Seconds without any progress, once a source has started sending, before trying the next one.
+# Seconds without 1 MB of progress, once a source has started sending, before trying the next one.
 stall_timeout = 3600
 
 # Seconds to wait before searching again for a release with no usable source, per attempt.
