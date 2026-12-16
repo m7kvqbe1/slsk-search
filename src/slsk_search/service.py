@@ -13,6 +13,7 @@ from .config import Config
 from .folders import (
     FolderCandidate,
     FolderFile,
+    is_lone_other_track,
     is_lone_track_of_many,
     is_partial,
     matches_release,
@@ -265,6 +266,7 @@ class Service:
             is_partial(tracks, self.store.copy_sizes(release))
             or skips_tracks(names)
             or is_lone_track_of_many(release.spec, tracks)
+            or is_lone_other_track(release.spec, names)
             or broken > 0
         )
         upgrade_from = tracks - broken if missing else None

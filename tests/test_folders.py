@@ -4,6 +4,7 @@ from factories import file_data, search_result
 from slsk_search.folders import (
     FolderCandidate,
     FolderFile,
+    is_lone_other_track,
     mismatch,
     rank_folders,
     rejected_folders,
@@ -1225,3 +1226,18 @@ def test_a_self_titled_release_can_be_named_by_artist_and_catalogue_number(folde
 )
 def test_stubs_count_audio_files_too_small_to_hold_a_track(files, expected):
     assert stubs(list(files)) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "names", "expected"),
+    [
+        ("Kit Arlo - Airmetique", ["01 Kit Arlo - Obsolate.mp3"], True),
+        ("Kit Arlo - Wants & Needs / Times Square", ["Kit Arlo - Times Square.wav"], True),
+        ("Kit Arlo - Here I Am (Remixes)", ["Kit Arlo - Here I Am (Lumen Remix).mp3"], True),
+        ("Kit Arlo - Pop Culture #1", ["KIT ARLO - Pop Culture (Original Mix).mp3"], False),
+        ("Kit Arlo - The Farbfilm EP", ["Farbfilm.mp3", "cover.jpg"], False),
+        ("Kit Arlo - Airmetique", ["01 Obsolate.mp3", "02 Airmetique.mp3"], False),
+    ],
+)
+def test_a_lone_file_that_is_not_the_title_track_is_one_track_of_more(line, names, expected):
+    assert is_lone_other_track(parse_release(line), names) is expected

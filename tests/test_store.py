@@ -337,7 +337,7 @@ def test_copies_that_no_longer_match_do_not_make_a_release_partial(store):
     store.record_search(
         release.id,
         [
-            candidate("alice", folder="@@x\\Burial - Truant", names=("01.flac",)),
+            candidate("alice", folder="@@x\\Burial - Truant", names=("01 Truant.flac",)),
             candidate("bob", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
             candidate("carol", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
         ],
@@ -448,3 +448,11 @@ def test_partials_include_an_ep_that_arrives_as_a_single_file(store):
     finished_with(store, single, "bob", names=("Epilogue.mp3",))
 
     assert store.partials() == [ep.id]
+
+
+def test_partials_include_a_lone_file_that_is_not_the_title_track(store):
+    other, title = add_one(store, "Kit Arlo - Airmetique"), add_one(store, "Kit Arlo - Obsolate")
+    finished_with(store, other, "alice", names=("01 Kit Arlo - Obsolate.mp3",))
+    finished_with(store, title, "bob", names=("01 Kit Arlo - Obsolate.mp3",))
+
+    assert store.partials() == [other.id]
