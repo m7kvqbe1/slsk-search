@@ -1,0 +1,6 @@
+#!/bin/sh
+if ! command -v npx >/dev/null 2>&1; then
+  echo "commit-msg: npx not found, so the commit message wasn't checked (CI will check it)" >&2
+  exit 0
+fi
+exec npx --yes -p @commitlint/cli@21.3.0 -p @commitlint/config-conventional@21.3.0 commitlint --edit "$1"
