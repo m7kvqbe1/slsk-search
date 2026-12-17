@@ -6,6 +6,8 @@ Use it for material you're allowed to have: freely licensed releases, public-dom
 
 ## Setup
 
+You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Everything runs on any platform except `slsk login`, which saves the password to the macOS Keychain, and `slsk service`, which uses launchd, so in practice it's a Mac tool.
+
 ```sh
 uv sync
 uv run slsk init      # creates ~/.slsk-search/config.toml
@@ -13,6 +15,22 @@ uv run slsk login     # checks your credentials and saves the password to the Ke
 ```
 
 If the username doesn't exist yet, Soulseek registers it on your first login. Edit `~/.slsk-search/config.toml` to set the downloads folder (`~/Music/Soulseek` by default), preferred formats, shared folders and pacing. Set `SLSK_HOME` to keep everything somewhere else.
+
+### Configuration
+
+`~/.slsk-search/config.toml` explains each setting in a comment. The ones you're most likely to change:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `downloads_dir` | `~/Music/Soulseek` | where finished releases go |
+| `formats` | any audio | allowed formats in order of preference, such as `["flac", "mp3"]` |
+| `min_bitrate` | `0` (off) | skips folders below this average bitrate, even when a folder doesn't report one |
+| `shared_dirs` | none | folders shared back to the network; many users won't upload to people who share nothing |
+| `max_active_releases` | `20` | releases in flight at once, never two from the same user |
+| `start_timeout`, `stall_timeout` | 20 min, 1 h | how long a source gets to start, and to send each 1 MB, before the next one is tried |
+| `retry_backoff`, `max_attempts` | 1 h, 4 h, 12 h, daily; 8 | the wait between searches for a release with no source, and searches before it's `given_up` |
+| `search_window`, `search_interval` | 20 s, 30 s | how long each search collects replies, and the gap between searches; searching faster gets the account throttled |
+| `listen_port`, `upnp` | `60000`, on | the port peers connect to (and the next one up), opened on the router by UPnP |
 
 ![slsk watch showing downloads in progress, releases that need attention and the activity log](docs/watch.gif)
 
@@ -53,6 +71,13 @@ The agent runs at normal priority: as a background process macOS starved it of C
 
 Logs go to `~/.slsk-search/logs/`. `service.log` holds the downloader's own activity and any errors, rotated at 10 MB with 5 kept (about two months at a typical 1 MB a day). aioslsk's routine warnings about peers it can't reach are left out; run `slsk run -v` in the foreground to see everything. `launchd.log` only gets crashes, since errors are already in `service.log` and it isn't rotated.
 
+### What goes where
+
+- **`~/Music/Soulseek/Artist - Title/`**: each release gets its own folder, named as on the wanted list, with characters a filesystem can't take replaced by `_`. It holds the source folder's files in one flat folder, under their own names.
+- **`~/Music/Soulseek/.upgrades/`**: a fuller copy of a partial release downloads here first, so the copy you have stays playable until the new one is complete.
+- **`~/Music/Soulseek-replaced/`**: the copy a fuller one replaced. A name already there gets a number, such as `Artist - Title (2)`. Nothing in the music folder is ever deleted; clear these out yourself when you're happy.
+- **`~/.slsk-search/`** (or `SLSK_HOME`): `config.toml`, the `state.db` database with the wanted list and everything it has tried, `logs/`, and `unrequested/` for files other users push to you without being asked.
+
 ### One-off searches
 
 `slsk search FILE` searches each line once and writes ranked file matches to `results.json` and `results.csv` without downloading anything. Add `--download` to put the lines on the wanted list and run until they're done.
@@ -86,9 +111,20 @@ stateDiagram-v2
 - **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, and after 8 searches it's marked `given_up`.
 - **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
-- **Searches** alternate between the full wording and a shorter core wording, 30 s apart.
+- **Searches** alternate between the full wording and a shorter core wording, 30 s apart. Releases never searched go first; everything else that's due, partial copies included, goes in the order it came due.
 
 The full rules, with examples, are in [docs/how-it-decides.md](docs/how-it-decides.md).
+
+## Refusals and messages
+
+Soulseek users run their own rules, and some of what you'll see looks worse than it is:
+
+- **`Too many files` or `Too many megabytes`**: that user's queue for you is full. It's normal for popular sharers; it moves on to the next source, and tries them again at the next search.
+- **`Cancelled`, `File not shared.`, `File read error.`**: the file went away or their client gave up. It moves on.
+- **`Banned`, or refusals about sharing or leeching**: usually the user wants something shared back. If these keep growing, `shared_dirs` is the fix, but only share what you're allowed to redistribute.
+- **`Verification required`, and messages asking you to type a word to prove you're human**: bot checks run by some users. It never replies to private messages, so those users are skipped.
+
+Refusals over the last 7 days appear in `slsk status` and the dashboard; private messages appear in the activity log.
 
 ## Watching it run
 
