@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.7 (2026-12-17)
+
+### Bug Fixes
+
+- Treat a copy that skips vinyl side positions as partial
+  ([`c4e7b13`](https://github.com/m7kvqbe1/slsk-search/commit/c4e7b135fad4c1b7a7ed40398ae67f2c7b018726))
+
+
 ## v0.2.6 (2026-12-16)
 
 ### Bug Fixes
