@@ -1245,3 +1245,17 @@ def test_stubs_count_audio_files_too_small_to_hold_a_track(files, expected):
 )
 def test_a_lone_file_that_is_not_the_title_track_is_one_track_of_more(line, names, expected):
     assert is_lone_other_track(parse_release(line), names) is expected
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "@@x\\samples\\90s\\groovebox\\ambient dub loops\\synth44\\c-lmn01",
+        "@@x\\Sample Packs\\Lumen Records\\LMN01",
+        "@@x\\Production\\Drum Loops\\LMN01",
+    ],
+)
+def test_a_folder_in_a_sample_library_is_not_a_release(folder):
+    release = ReleaseSpec("Various - LMN01", "Various", "LMN01", catno="LMN01")
+
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == "in a sample library"

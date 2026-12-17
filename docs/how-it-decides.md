@@ -44,6 +44,8 @@ For `Unknown Artist`, `Various` and `VA`:
 
 ### Catalogue numbers
 
+- a folder inside a sample library (a folder above it named `Samples`, `Sample Packs` or ending in `Loops`) is never a release, so `samples\…\dub loops\synth44\c-lmn01` doesn't count as `Various - LMN01` just because the catalogue number is in the path
+
 - a catalogue number has to stand apart from other digits and isn't looked for inside MusicBrainz IDs, so `drift-1` isn't found in `Drift - 1995` and `AB01` isn't found in `(mbid:f4857fb9-e255-4dc6-ab01-…)`
 - a title that's just the catalogue number, like `Lumen005`, also counts when the number is anywhere in the path, even as a tag (`Kit Arlo - Night Channel [LUMEN005]`), as long as the artist is there too. Under a placeholder artist the folder mustn't name another artist and title as well, so `Various - AB01` doesn't take `[AB01] Odd Ray - Break The Glass`, a different label's AB01
 - a bracket at the end of the title, like `Hold The Light (2002 Rework)`, can be left out when the catalogue number is in the path (`[HPR32.32] Lumen - Hold The Light (incl. 2002 Rework)`); without it, the bracket has to be there, since it usually names a particular mix

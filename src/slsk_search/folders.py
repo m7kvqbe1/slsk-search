@@ -240,6 +240,14 @@ def is_placeholder(artist: list[str], title: list[str]) -> bool:
     return artist in PLACEHOLDER_ARTISTS and (is_weak(title) or title in PLACEHOLDER_TITLES)
 
 
+def in_sample_library(folder: str) -> bool:
+    parents = re.split(r"[\\/]", split_remote_path(folder)[0])
+    return any(
+        (words(part)[-1:] in (["samples"], ["loops"])) or words(part) in (["sample", "packs"], ["sample", "pack"])
+        for part in parents
+    )
+
+
 def is_later_disc(folder: str) -> bool:
     leaf = split_remote_path(folder)[1].strip()
     return bool(DISC_FOLDER.match(leaf)) and int(re.sub(r"\D", "", leaf)) > 1
@@ -693,6 +701,9 @@ def another_years_tracks(release: ReleaseSpec, candidate: FolderCandidate) -> bo
 
 
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
+    if in_sample_library(candidate.folder):
+        return "in a sample library"
+
     reason = named_mismatch(release, candidate)
     credited_otherwise = any(matches_as_credited(credit, candidate) for credit in credits(release)) or any(
         matches_as_credited(credit, candidate) and leads_the_name(credit, candidate)
