@@ -58,6 +58,7 @@ SEQUEL_NUMERALS = frozenset({"ii", "iii", "iv", "vi", "vii", "viii", "ix"})
 SEGMENT = re.compile(r"[-–—()\[\]{}+]")
 NAME_SEPARATOR = re.compile(r"[-–—()\[\]{}+,;&]")
 TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
+VINYL_POSITION = re.compile(r"([a-h])(\d)(?=[\s._-])", re.IGNORECASE)
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
 IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 SCENE_GROUP = re.compile(r"-(?:19|20)\d{2}-([A-Za-z0-9_]+)$")
@@ -722,7 +723,22 @@ def rejection(
     return mismatch(release, candidate) or next((reason for reason, failed in reasons.items() if failed), None)
 
 
+def skips_sides(names: list[str]) -> bool:
+    positions = [VINYL_POSITION.match(name) for name in names]
+    if not names or not all(positions):
+        return False
+    sides = {
+        side: sorted(int(p[2]) for p in positions if p[1].lower() == side) for side in {p[1].lower() for p in positions}
+    }
+    letters = sorted(sides)
+    return letters != [chr(ord("a") + n) for n in range(len(letters))] or any(
+        numbers != list(range(1, len(numbers) + 1)) for numbers in sides.values()
+    )
+
+
 def skips_tracks(names: list[str]) -> bool:
+    if skips_sides(names):
+        return True
     numbers = [TRACK_NUMBER.match(name) for name in names]
     found = sorted(int(number[1]) for number in numbers if number)
     one_disc = not any(DISC_AND_TRACK.match(name) for name in names)
