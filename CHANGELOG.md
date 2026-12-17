@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.8 (2026-12-17)
+
+### Bug Fixes
+
+- Never take a folder inside a sample library as a release
+  ([`cd0ef7d`](https://github.com/m7kvqbe1/slsk-search/commit/cd0ef7db2ca65488aef9171dcef986d21de0a585))
+
+
 ## v0.2.7 (2026-12-17)
 
 ### Bug Fixes
