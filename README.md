@@ -6,6 +6,8 @@ Use it for material you're allowed to have: freely licensed releases, public-dom
 
 Soulseek only works because people share. Out of the box this shares nothing, so set `shared_dirs` to folders you're allowed to redistribute. Many users won't upload to someone who shares nothing, some ban them, and a tool that only takes gives the network a reason to turn against tools like it. If the downloads folder is inside a shared folder, each finished release is shared as soon as it arrives.
 
+![slsk watch showing downloads in progress, releases that need attention and the activity log](docs/watch.gif)
+
 ## Setup
 
 You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Everything runs on any platform except `slsk login`, which saves the password to the macOS Keychain, and `slsk service`, which uses launchd, so in practice it's a Mac tool.
@@ -33,8 +35,6 @@ If the username doesn't exist yet, Soulseek registers it on your first login. Ed
 | `retry_backoff`, `max_attempts` | 1 h, 4 h, 12 h, daily; 8 | the wait between searches for a release with no source, and searches before it's `given_up` |
 | `search_window`, `search_interval` | 20 s, 30 s | how long each search collects replies, and the gap between searches; searching faster gets the account throttled |
 | `listen_port`, `upnp` | `60000`, on | the port peers connect to (and the next one up), opened on the router by UPnP |
-
-![slsk watch showing downloads in progress, releases that need attention and the activity log](docs/watch.gif)
 
 ## Usage
 
