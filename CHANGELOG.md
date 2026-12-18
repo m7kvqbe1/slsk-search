@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.2.9 (2026-12-18)
+
+### Bug Fixes
+
+- Stop extra searches while nothing is due from counting toward giving up
+  ([`675c7d3`](https://github.com/m7kvqbe1/slsk-search/commit/675c7d38675ee9ccd97c45e2ff3c562aae47926d))
+
+### Documentation
+
+- Add requirements, configuration, file layout and refusals to the README
+  ([`1a61c01`](https://github.com/m7kvqbe1/slsk-search/commit/1a61c01dbd73cadac07f0f0331966f09d28982c2))
+
+
 ## v0.2.8 (2026-12-17)
 
 ### Bug Fixes
