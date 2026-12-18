@@ -165,8 +165,17 @@ class Service:
         target = root / release.spec.directory_name
         return [(file.remote_path, str(target / safe_filename(file.name)), file.size) for file in files]
 
+    async def listing(self, candidate: StoredCandidate) -> list[FolderFile] | None:
+        try:
+            return await asyncio.wait_for(
+                self.gateway.list_folder(candidate.username, candidate.folder), GATEWAY_TIMEOUT
+            )
+        except TimeoutError:
+            logger.warning("listing %s took over %s s, using the search results", candidate.folder, GATEWAY_TIMEOUT)
+            return None
+
     async def start(self, release: Release, candidate: StoredCandidate) -> bool:
-        listed = await self.gateway.list_folder(candidate.username, candidate.folder)
+        listed = await self.listing(candidate)
         audio = release_files(release.spec, single_format(listed or candidate.files, self.config.formats))
 
         if not audio:

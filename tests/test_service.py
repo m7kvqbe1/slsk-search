@@ -326,6 +326,18 @@ def test_heartbeat_keeps_beating_while_a_listing_never_returns(store, config, mo
     assert run(scenario()) == clock.now
 
 
+def test_a_listing_that_never_returns_does_not_stop_downloads_starting(store, config, monkeypatch, caplog):
+    monkeypatch.setattr(service_module, "GATEWAY_TIMEOUT", 0.01)
+    gateway = HangingListingGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+
+    started = run(asyncio.wait_for(service.start_downloads(), timeout=2))
+
+    assert started == 1
+    assert store.releases()[0].status == "downloading"
+    assert "listing @@alice" in caplog.text
+
+
 def test_restart_only_forgives_the_downtime_when_timing_stalls(store, config):
     clock = Clock()
     gateway = FakeGateway(results={QUERY: [kindred("alice")]})
