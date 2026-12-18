@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.13 (2026-12-18)
+
+### Bug Fixes
+
+- Don't take a one-word artist from a longer name in the parent folder
+  ([`6704e9e`](https://github.com/m7kvqbe1/slsk-search/commit/6704e9eda725626d6c8716c18d833f3f7172bb87))
+
+
 ## v0.2.12 (2026-12-18)
 
 ### Bug Fixes
