@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v0.2.10 (2026-12-18)
+
+### Bug Fixes
+
+- Never take a folder from someone's unfinished downloads
+  ([`43f0c64`](https://github.com/m7kvqbe1/slsk-search/commit/43f0c643cc1473cd22c2fb5cbcbafc8ff092c14f))
+
+### Chores
+
+- Describe the project as the downloader it is
+  ([`5315841`](https://github.com/m7kvqbe1/slsk-search/commit/5315841d7f5710a3848126442ee9754c29824ba7))
+
+- License under GPL-3.0-or-later, as aioslsk is
+  ([`cd35687`](https://github.com/m7kvqbe1/slsk-search/commit/cd35687df3df119d5987a90cb7acba20f76103c2))
+
+### Documentation
+
+- Ask users to share something back
+  ([`2f2faeb`](https://github.com/m7kvqbe1/slsk-search/commit/2f2faebdc75ad8fe721ffe8807ce03e70415452b))
+
+
 ## v0.2.9 (2026-12-18)
 
 ### Bug Fixes
