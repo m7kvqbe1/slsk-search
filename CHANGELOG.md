@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.12 (2026-12-18)
+
+### Bug Fixes
+
+- Spot skipped tracks and sides behind a prefix every file name shares
+  ([`c13d426`](https://github.com/m7kvqbe1/slsk-search/commit/c13d426157b6f0aa061b57b5042b4da3827c1595))
+
+
 ## v0.2.11 (2026-12-18)
 
 ### Bug Fixes
