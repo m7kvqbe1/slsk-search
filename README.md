@@ -1,5 +1,13 @@
 # slsk-search
 
+[![CI](https://github.com/m7kvqbe1/slsk-search/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/m7kvqbe1/slsk-search/actions/workflows/ci.yml)
+[![Conventional commits](https://github.com/m7kvqbe1/slsk-search/actions/workflows/check-conventional-commits.yml/badge.svg?branch=main)](https://github.com/m7kvqbe1/slsk-search/actions/workflows/check-conventional-commits.yml)
+[![Release](https://img.shields.io/github/v/release/m7kvqbe1/slsk-search)](https://github.com/m7kvqbe1/slsk-search/releases/latest)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![Licence: GPL-3.0-or-later](https://img.shields.io/github/license/m7kvqbe1/slsk-search)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+
 A long-running Soulseek downloader for a wanted list of releases. You give it a JSON list (or `Artist - Title` lines). It searches for each one, picks the best complete folder, downloads it into a folder per release, moves on to another source when one fails or stalls, and searches again later for anything it couldn't find. It's built on [aioslsk](https://github.com/JurgenR/aioslsk), a Python implementation of the reverse-engineered Soulseek protocol.
 
 Use it for material you're allowed to have: freely licensed releases, public-domain recordings or your own uploads.
