@@ -475,6 +475,8 @@ def test_a_folder_holding_only_a_sequel_is_not_offered():
         ("Burial - Kindred EP", "@@x\\Burial - Kindred EP", None),
         ("Burial - Kindred EP", "@@x\\Burial\\Untrue", "title not in the folder name"),
         ("Burial - Kindred EP", "@@x\\Other\\Kindred EP", "artist not in the path"),
+        ("Kit. - Night Drive EP", "@@x\\Kit\\Night Drive EP", None),
+        ("Kit. - Night Drive EP", "@@x\\K\\Kit Morrow\\Kit Morrow - Music For A Night Drive", "artist not in the path"),
         ("Burial - Kindred EP", "@@x\\Burial - Kindred EP Remixes", "remix, live or bundle"),
         ("Florian Kupfer - Lifetrax", "@@x\\Florian Kupfer - Lifetrax II", "sequel"),
         ("Patrice Rushen - Haven't You Heard", "@@x\\Patrice Rushen - Haven't You Heard - The Best Of", "compilation"),

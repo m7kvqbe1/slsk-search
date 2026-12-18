@@ -24,6 +24,7 @@ SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs", "revisited"})
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
+ARTIST_FOLDER_WORDS = COLLECTION_WORDS | {"collection"}
 PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 DJ_EDIT_WORDS = frozenset({"clean", "dirty", "intro", "outro", "acapella", "acappella"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
@@ -479,8 +480,14 @@ def artist_present(artist: list[str], candidate: FolderCandidate, followers: fro
         for index, word in enumerate(found)
         for before, after in [(found[:index], found[index + 1 :])]
     )
+    ends_in_parent = any(
+        word == artist[0] and (after[:1] and after[0] in ARTIST_FOLDER_WORDS or ends_the_name(after, followers))
+        for found in (words(part) for part in NAME_SEPARATOR.split(parent))
+        for index, word in enumerate(found)
+        for after in [found[index + 1 :]]
+    )
     return (
-        artist[0] in tokens(parent)
+        ends_in_parent
         or opens_a_part
         or any(after_numbers(words(main_part(ancestor))) == artist for ancestor in ancestors)
     )
