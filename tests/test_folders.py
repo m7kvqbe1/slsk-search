@@ -952,6 +952,19 @@ def test_a_trailing_bracket_in_the_title_can_go_when_the_catalogue_number_is_the
         (["B1 Night Channel.flac", "B2 Glow.flac"], True),
         (["A1 Dawn.flac", "B1 Glow.flac", "C2 Nightfall.flac"], True),
         (["A1 Dawn.flac", "A2 Glow.flac", "B1 Nightfall.flac", "B2 Under The Pier.flac"], False),
+        (
+            ["LMN7 - A1 - Kit Arlo - Glow.flac", "LMN7 - A2 - Kit Arlo - Dub.flac", "LMN7 - B2 - Kit Arlo - Pier.flac"],
+            True,
+        ),
+        (
+            [
+                "[LMN 7] Kit Arlo - A1 - Glow.flac",
+                "[LMN 7] Kit Arlo - A2 - Dub.flac",
+                "[LMN 7] Kit Arlo - B1 - Pier.flac",
+            ],
+            False,
+        ),
+        (["Lumen 11 - 02 - Glow.mp3", "Lumen 11 - 03 - Dub.mp3"], True),
         (["Mythos.mp3", "No Mind.mp3", "Secrets.mp3"], False),
         (["02 Loner.flac", "Spirals.mp3"], False),
         (["1.01. Aril Brikha - Groove.mp3", "1.03. Aril Brikha - Wayback.mp3"], False),

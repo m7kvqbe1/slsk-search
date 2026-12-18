@@ -1,3 +1,4 @@
+import os
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
@@ -741,6 +742,14 @@ def rejection(
     return mismatch(release, candidate) or next((reason for reason, failed in reasons.items() if failed), None)
 
 
+def without_shared_prefix(names: list[str]) -> list[str]:
+    if len(names) < 2:
+        return names
+    shared = os.path.commonprefix(names)
+    cut = max((index + 1 for index, character in enumerate(shared) if character in " ._-"), default=0)
+    return [name[cut:] for name in names]
+
+
 def skips_sides(names: list[str]) -> bool:
     positions = [VINYL_POSITION.match(name) for name in names]
     if not names or not all(positions):
@@ -755,9 +764,9 @@ def skips_sides(names: list[str]) -> bool:
 
 
 def skips_tracks(names: list[str]) -> bool:
-    if skips_sides(names):
+    if skips_sides(without_shared_prefix(names)):
         return True
-    numbers = [TRACK_NUMBER.match(name) for name in names]
+    numbers = [TRACK_NUMBER.match(name) for name in without_shared_prefix(names)]
     found = sorted(int(number[1]) for number in numbers if number)
     one_disc = not any(DISC_AND_TRACK.match(name) for name in names)
     return (
