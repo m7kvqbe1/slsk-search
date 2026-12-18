@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.2.11 (2026-12-18)
+
+### Bug Fixes
+
+- Give up on a folder listing that never returns so downloads keep starting
+  ([`3cdbf3f`](https://github.com/m7kvqbe1/slsk-search/commit/3cdbf3f713a8d37f897b460cc02001d74e233358))
+
+### Documentation
+
+- Add CI, release, licence and tooling badges to the README
+  ([`e4db9ad`](https://github.com/m7kvqbe1/slsk-search/commit/e4db9ad3db270697b621665cde72715abf9269e6))
+
+
 ## v0.2.10 (2026-12-18)
 
 ### Bug Fixes
