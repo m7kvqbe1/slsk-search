@@ -3,6 +3,8 @@ name = "slsk-search"
 version = "0.2.9"
 description = "Search Soulseek for a list of queries and report ranked results"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 authors = [
     { name = "m7kvqbe1", email = "48086589+m7kvqbe1@users.noreply.github.com" }
 ]
