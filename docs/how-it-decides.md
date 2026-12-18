@@ -44,6 +44,7 @@ For `Unknown Artist`, `Various` and `VA`:
 
 ### Catalogue numbers
 
+- a folder inside someone's unfinished downloads (a folder above it named `downloading`, as Soulseek clients use) is never taken, since its files may be cut off partway; a collector's `Incomplete` folder is fine
 - a folder inside a sample library (a folder above it named `Samples`, `Sample Packs` or ending in `Loops`) is never a release, so `samples\…\dub loops\synth44\c-lmn01` doesn't count as `Various - LMN01` just because the catalogue number is in the path
 
 - a catalogue number has to stand apart from other digits and isn't looked for inside MusicBrainz IDs, so `drift-1` isn't found in `Drift - 1995` and `AB01` isn't found in `(mbid:f4857fb9-e255-4dc6-ab01-…)`

@@ -248,6 +248,10 @@ def in_sample_library(folder: str) -> bool:
     )
 
 
+def in_unfinished_downloads(folder: str) -> bool:
+    return any(words(part) == ["downloading"] for part in re.split(r"[\\/]", split_remote_path(folder)[0]))
+
+
 def is_later_disc(folder: str) -> bool:
     leaf = split_remote_path(folder)[1].strip()
     return bool(DISC_FOLDER.match(leaf)) and int(re.sub(r"\D", "", leaf)) > 1
@@ -703,6 +707,9 @@ def another_years_tracks(release: ReleaseSpec, candidate: FolderCandidate) -> bo
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     if in_sample_library(candidate.folder):
         return "in a sample library"
+
+    if in_unfinished_downloads(candidate.folder):
+        return "in someone's unfinished downloads"
 
     reason = named_mismatch(release, candidate)
     credited_otherwise = any(matches_as_credited(credit, candidate) for credit in credits(release)) or any(

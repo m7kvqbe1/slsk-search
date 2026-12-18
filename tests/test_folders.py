@@ -1259,3 +1259,18 @@ def test_a_folder_in_a_sample_library_is_not_a_release(folder):
     release = ReleaseSpec("Various - LMN01", "Various", "LMN01", catno="LMN01")
 
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == "in a sample library"
+
+
+@pytest.mark.parametrize(
+    ("folder", "expected"),
+    [
+        ("@@x\\soulseek\\downloading\\Kit Arlo - Night Channel", "in someone's unfinished downloads"),
+        ("Papa\\Museek-incoming\\downloading\\Kit Arlo - Night Channel [FLAC]", "in someone's unfinished downloads"),
+        ("@@x\\Labels\\Incomplete\\Lumen Records\\Kit Arlo - Night Channel", None),
+        ("@@x\\Music\\Kit Arlo - Downloading\\Kit Arlo - Night Channel", None),
+    ],
+)
+def test_a_folder_of_someone_elses_unfinished_downloads_is_not_a_release(folder, expected):
+    release = parse_release("Kit Arlo - Night Channel")
+
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == expected
