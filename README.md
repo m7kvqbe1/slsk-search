@@ -4,6 +4,8 @@ A long-running Soulseek downloader for a wanted list of releases. You give it a 
 
 Use it for material you're allowed to have: freely licensed releases, public-domain recordings or your own uploads.
 
+Soulseek only works because people share. Out of the box this shares nothing, so set `shared_dirs` to folders you're allowed to redistribute. Many users won't upload to someone who shares nothing, some ban them, and a tool that only takes gives the network a reason to turn against tools like it. If the downloads folder is inside a shared folder, each finished release is shared as soon as it arrives.
+
 ## Setup
 
 You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Everything runs on any platform except `slsk login`, which saves the password to the macOS Keychain, and `slsk service`, which uses launchd, so in practice it's a Mac tool.
