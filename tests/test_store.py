@@ -466,3 +466,31 @@ def test_a_partial_copy_is_not_starved_by_wanted_releases_that_keep_coming_due(s
     assert store.next_due(now=200).id == new.id
     store.skip([new.id], now=200)
     assert store.next_due(now=200).id == partial.id
+
+
+def test_an_extra_search_that_finds_nothing_does_not_use_up_an_attempt(store):
+    release = add_one(store)
+    store.record_search(release.id, [], POLICY, now=0)
+    before = store.release(release.id)
+
+    assert store.record_search(release.id, [], POLICY, now=30, extra=True) == "pending"
+
+    after = store.release(release.id)
+    assert (after.attempts, after.next_attempt_at, after.searched_at) == (before.attempts, before.next_attempt_at, 30)
+
+
+def test_an_extra_search_does_not_give_a_release_up(store):
+    release = add_one(store)
+    for now in range(POLICY.max_attempts - 1):
+        store.record_search(release.id, [], POLICY, now=now)
+
+    store.record_search(release.id, [], POLICY, now=100, extra=True)
+
+    assert store.release(release.id).status == "pending"
+
+
+def test_an_extra_search_that_finds_a_folder_still_downloads_it(store):
+    release = add_one(store)
+    store.record_search(release.id, [], POLICY, now=0)
+
+    assert store.record_search(release.id, [candidate("alice")], POLICY, now=30, extra=True) == "found"

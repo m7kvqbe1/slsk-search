@@ -698,6 +698,7 @@ def test_when_nothing_is_due_it_searches_the_release_searched_longest_ago(store,
     assert run(service.search_next()).line == "Burial - Kindred EP"
     assert run(service.search_next()).line == "Burial - Truant"
     assert run(service.search_next()) is None
+    assert [release.attempts for release in store.releases()] == [2, 2]
 
 
 def test_searching_a_given_up_release_again_does_not_announce_it_again(store, config):

@@ -109,7 +109,7 @@ stateDiagram-v2
 - **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, more tracks, higher bitrate, a shorter queue, then speed.
 - **Downloads:** up to `max_active_releases` (20) at once, never two from the same user.
 - **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, and after 8 searches it's marked `given_up`.
-- **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day.
+- **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day. These extra searches don't count toward the 8.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
 - **Searches** alternate between the full wording and a shorter core wording, 30 s apart. Releases never searched go first; everything else that's due, partial copies included, goes in the order it came due.
 

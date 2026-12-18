@@ -405,11 +405,13 @@ class Store:
         )
         return status
 
-    def record_search(self, release_id: int, candidates: list[FolderCandidate], policy: RetryPolicy, now: float) -> str:
+    def record_search(
+        self, release_id: int, candidates: list[FolderCandidate], policy: RetryPolicy, now: float, extra: bool = False
+    ) -> str:
         with self.transaction() as connection:
             connection.execute(
-                "UPDATE releases SET attempts = attempts + 1, searched_at = ?, updated_at = ? WHERE id = ?",
-                (now, now, release_id),
+                "UPDATE releases SET attempts = attempts + ?, searched_at = ?, updated_at = ? WHERE id = ?",
+                (0 if extra else 1, now, now, release_id),
             )
             connection.execute(
                 "UPDATE candidates SET outcome = 'stale' WHERE release_id = ? AND outcome IS NULL", (release_id,)
@@ -437,15 +439,16 @@ class Store:
                     ),
                 )
 
-            if not candidates:
-                return self.schedule_retry(connection, release_id, "no matching folders", policy, now)
-
             usable = connection.execute(
                 "SELECT COUNT(*) FROM candidates WHERE release_id = ? AND outcome IS NULL", (release_id,)
             ).fetchone()[0]
 
+            if not usable and extra:
+                return connection.execute("SELECT status FROM releases WHERE id = ?", (release_id,)).fetchone()[0]
+
             if not usable:
-                return self.schedule_retry(connection, release_id, "only folders already tried", policy, now)
+                reason = "only folders already tried" if candidates else "no matching folders"
+                return self.schedule_retry(connection, release_id, reason, policy, now)
 
             connection.execute(
                 "UPDATE releases SET status = 'found', last_error = NULL WHERE id = ?",

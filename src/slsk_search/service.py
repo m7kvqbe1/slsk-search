@@ -102,7 +102,8 @@ class Service:
 
     async def search_next(self) -> Release | None:
         now = self.clock()
-        release = self.store.next_due(now) or self.store.next_idle(now, self.policy.backoff[0])
+        due = self.store.next_due(now)
+        release = due or self.store.next_idle(now, self.policy.backoff[0])
 
         if release is None:
             return None
@@ -127,7 +128,7 @@ class Service:
         )
         held = release.upgrade_from or 0
         candidates = [candidate for candidate in ranked if candidate.tracks > held] if upgrading(release) else ranked
-        status = self.store.record_search(release.id, candidates, self.policy, self.clock())
+        status = self.store.record_search(release.id, candidates, self.policy, self.clock(), extra=due is None)
 
         if not candidates and not upgrading(release):
             rejected = rejected_folders(release.spec, results, self.config.formats, self.config.min_bitrate)
