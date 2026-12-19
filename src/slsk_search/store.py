@@ -8,8 +8,6 @@ from pathlib import Path
 from .folders import (
     FolderCandidate,
     FolderFile,
-    is_lone_other_track,
-    is_lone_track_of_many,
     is_partial,
     matches_release,
     skips_tracks,
@@ -616,8 +614,7 @@ class Store:
             and (
                 is_partial(len(self.files(release.candidate_id)), self.copy_sizes(release))
                 or skips_tracks([file.name for file in self.candidate(release.candidate_id).files])
-                or is_lone_track_of_many(release.spec, len(self.files(release.candidate_id)))
-                or is_lone_other_track(release.spec, [file.name for file in self.candidate(release.candidate_id).files])
+                or len(self.files(release.candidate_id)) == 1
                 or stubs([(file.remote_path, file.size) for file in self.files(release.candidate_id)]) > 0
             )
         ]

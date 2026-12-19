@@ -13,8 +13,6 @@ from .config import Config
 from .folders import (
     FolderCandidate,
     FolderFile,
-    is_lone_other_track,
-    is_lone_track_of_many,
     is_partial,
     matches_release,
     rank_folders,
@@ -272,13 +270,7 @@ class Service:
         tracks = len(download.files)
         names = [file.name for file in download.candidate.files]
         broken = stubs([(file.remote_path, file.size) for file in download.files])
-        missing = (
-            is_partial(tracks, self.store.copy_sizes(release))
-            or skips_tracks(names)
-            or is_lone_track_of_many(release.spec, tracks)
-            or is_lone_other_track(release.spec, names)
-            or broken > 0
-        )
+        missing = is_partial(tracks, self.store.copy_sizes(release)) or skips_tracks(names) or tracks == 1 or broken > 0
         upgrade_from = tracks - broken if missing else None
         upgrade_at = self.clock() + self.policy.backoff[0] if upgrade_from else 0
         self.store.complete(release.id, self.clock(), upgrade_from, upgrade_at)

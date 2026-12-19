@@ -337,7 +337,7 @@ def test_copies_that_no_longer_match_do_not_make_a_release_partial(store):
     store.record_search(
         release.id,
         [
-            candidate("alice", folder="@@x\\Burial - Truant", names=("01 Truant.flac",)),
+            candidate("alice", folder="@@x\\Burial - Truant", names=("01 Truant.flac", "02 Truant (Dub).flac")),
             candidate("bob", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
             candidate("carol", folder=best_of, names=("01.flac", "02.flac", "03.flac")),
         ],
@@ -359,12 +359,17 @@ def test_partials_include_a_lone_copy_that_skips_track_numbers(store):
     assert store.partials() == [skipping.id]
 
 
-def test_partials_include_a_lone_track_of_a_various_artists_release(store):
-    lone, single = add_one(store, "Various - Get It Right"), add_one(store, "Burial - Truant")
-    finished_with(store, lone, "alice", names=("Get It Right.flac",))
-    finished_with(store, single, "bob", names=("Truant.flac",))
+def test_partials_include_any_release_that_arrives_as_a_single_file(store):
+    various, ep, title, pair = (
+        add_one(store, line)
+        for line in ("Various - Get It Right", "Kit Arlo - Room 9 E.P.", "Kit Arlo - Obsolate", "Burial - Truant")
+    )
+    finished_with(store, various, "alice", names=("Get It Right.flac",))
+    finished_with(store, ep, "bob", names=("01 Room 9.mp3",))
+    finished_with(store, title, "carol", names=("01 Kit Arlo - Obsolate.mp3",))
+    finished_with(store, pair, "dave", names=("Truant.flac", "Truant (Dub).flac"))
 
-    assert store.partials() == [lone.id]
+    assert store.partials() == [various.id, ep.id, title.id]
 
 
 def test_a_search_that_only_finds_rejected_folders_waits_to_search_again(store):
@@ -440,22 +445,6 @@ def test_looking_for_a_fuller_copy_does_not_count_a_track_too_small_to_be_audio(
     store.want_upgrades([broken.id], now=50)
 
     assert store.release(broken.id).upgrade_from == 2
-
-
-def test_partials_include_an_ep_that_arrives_as_a_single_file(store):
-    ep, single = add_one(store, "Kit Arlo - Room 9 E.P."), add_one(store, "Kit Arlo - Epilogue")
-    finished_with(store, ep, "alice", names=("01 Room 9.mp3",))
-    finished_with(store, single, "bob", names=("Epilogue.mp3",))
-
-    assert store.partials() == [ep.id]
-
-
-def test_partials_include_a_lone_file_that_is_not_the_title_track(store):
-    other, title = add_one(store, "Kit Arlo - Airmetique"), add_one(store, "Kit Arlo - Obsolate")
-    finished_with(store, other, "alice", names=("01 Kit Arlo - Obsolate.mp3",))
-    finished_with(store, title, "bob", names=("01 Kit Arlo - Obsolate.mp3",))
-
-    assert store.partials() == [other.id]
 
 
 def test_a_partial_copy_is_not_starved_by_wanted_releases_that_keep_coming_due(store):

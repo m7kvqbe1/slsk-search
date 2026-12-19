@@ -695,6 +695,20 @@ def test_a_lone_track_of_a_various_artists_release_is_kept_and_searched_for_agai
     assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 1, clock.now + 60)
 
 
+def test_a_lone_track_named_after_the_title_is_kept_and_searched_for_again(store, config):
+    clock = Clock()
+    lone = search_result("alice", [file_data("@@alice\\Kit Arlo\\Low Tide\\01 Low Tide.mp3", bitrate=320)])
+    gateway = FakeGateway(results={"Kit Arlo Low Tide": [lone]})
+    service = prepared(store, config, gateway, clock, lines=("Kit Arlo - Low Tide",))
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "complete")
+    run(service.monitor())
+
+    release = store.releases()[0]
+    assert (release.status, release.upgrade_from, release.next_attempt_at) == ("done", 1, clock.now + 60)
+
+
 def test_a_source_that_trickles_in_a_few_bytes_at_a_time_counts_as_stalled(store, config):
     clock = Clock()
     gateway = FakeGateway(results={QUERY: [kindred("alice")]})

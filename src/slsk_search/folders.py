@@ -14,7 +14,6 @@ from .matches import LOSSLESS_EXTENSIONS, file_extension, format_rank
 from .releases import ReleaseSpec, tokens, words
 
 STUB_SIZE = 100_000
-TITLE_FILLER = {"the", "a", "an", "ep", "lp", "vol", "volume", "pt", "part"}
 AUDIO_EXTENSIONS = LOSSLESS_EXTENSIONS | {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wma"}
 DISC_FOLDER = re.compile(r"^(cd|disc|disk)\s*\d+$", re.IGNORECASE)
 TAG = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
@@ -817,16 +816,6 @@ def skips_tracks(names: list[str]) -> bool:
 def stubs(files: list[tuple[str, int]]) -> int:
     sizes = [size for path, size in files if is_audio(path) and "htoa" not in path.lower()]
     return sum(size < STUB_SIZE and size * 20 < max(sizes) for size in sizes)
-
-
-def is_lone_other_track(release: ReleaseSpec, names: list[str]) -> bool:
-    audio = [name for name in names if is_audio(name)]
-    title = [word for word in words(release.title) if word not in TITLE_FILLER and not word.isdigit()]
-    return len(audio) == 1 and not set(title) <= set(words(audio[0]))
-
-
-def is_lone_track_of_many(release: ReleaseSpec, tracks: int) -> bool:
-    return tracks == 1 and (words(release.artist) in PLACEHOLDER_ARTISTS or "ep" in words(release.title))
 
 
 def is_partial(tracks: int, copies: list[int]) -> bool:
