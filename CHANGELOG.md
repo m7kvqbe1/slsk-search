@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.1 (2026-12-19)
+
+### Bug Fixes
+
+- Keep looking for a fuller copy of any release that arrives as a single file
+  ([`3cf4356`](https://github.com/m7kvqbe1/slsk-search/commit/3cf4356b868d82534ba7620896a2c44ae5702399))
+
+
 ## v0.3.0 (2026-12-19)
 
 ### Bug Fixes
