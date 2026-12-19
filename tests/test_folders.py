@@ -1351,3 +1351,21 @@ def test_a_folder_of_video_game_music_is_still_a_release():
         mismatch(release, FolderCandidate("alice", "@@x\\Video Game Music\\Kit Arlo - Low Tide", (), True, 0, 0))
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("folder", "names", "expected"),
+    [
+        ("@@x\\Lumen & Kit Arlo - Evolution & Low Tide (2000)", ["01 - Kit Arlo - Low Tide (Remix).flac"], True),
+        ("@@x\\Rook and Vale ft. Kit Arlo - 2010 - Low Tide", ["01 - Low Tide.mp3", "02 - Low Tide (Dub).mp3"], True),
+        ("@@x\\Kit Arlo - Low Tide (1980)", ["01 - Low Tide (Lumen Remix).flac"], False),
+        ("@@x\\Kit Arlo - Low Tide (2001)", ["01 - Low Tide.flac", "02 - Low Tide (Lumen Remix).flac"], False),
+        ("@@x\\Kit Arlo - Low Tide", ["01 - Low Tide (Lumen Remix).flac"], False),
+        ("@@x\\Rook ft. Kit Arlo - Low Tide [1979]", ["01 - Low Tide.mp3"], False),
+    ],
+)
+def test_a_later_record_that_remixes_or_features_the_artist_is_not_the_release(folder, names, expected):
+    release = ReleaseSpec("Kit Arlo - Low Tide", "Kit Arlo", "Low Tide", 1979)
+    files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
+
+    assert (mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == "a later remix") is expected

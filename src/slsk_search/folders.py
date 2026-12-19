@@ -23,6 +23,8 @@ SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs", "revisited"})
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
+FEATURE_WORDS = frozenset({"feat", "ft", "featuring"})
+LATER_RECORD_GAP = 3
 VIDEO_EDITING_WORDS = frozenset({"edits", "edit", "editing", "projects", "project", "clips", "footage"})
 ARTIST_FOLDER_WORDS = COLLECTION_WORDS | {"collection"}
 CATALOGUE_NUMBER_OVERRIDES = frozenset(
@@ -707,6 +709,28 @@ def only_dj_edits(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     )
 
 
+def only_featured(release: ReleaseSpec, folder: str) -> bool:
+    found = words(own_name(folder))
+    artist = words(release.artist)
+    first_feature = next((index for index, word in enumerate(found) if word in FEATURE_WORDS), None)
+    starts = [index for index in range(len(found)) if artist and found[index : index + len(artist)] == artist]
+    return first_feature is not None and bool(starts) and min(starts) > first_feature
+
+
+def later_remix(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    years = [int(year) for year in FULL_YEAR.findall(own_name(candidate.folder))]
+    audio = [file.name for file in candidate.files if is_audio(file.name)]
+    remixes = (
+        bool(audio) and not tokens(release.title) & REMIX_WORDS and all(tokens(name) & REMIX_WORDS for name in audio)
+    )
+    return (
+        release.year is not None
+        and bool(years)
+        and min(years) >= release.year + LATER_RECORD_GAP
+        and (remixes or only_featured(release, candidate.folder))
+    )
+
+
 def names_another_year(file: FolderFile, title: list[str], year: int | None) -> bool:
     raw = file.name.rsplit(".", 1)[0]
     found = core(words(raw))
@@ -769,6 +793,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     tracks = {
         "only DJ edits": only_dj_edits(release, candidate),
         "another year's version": another_years_tracks(release, candidate),
+        "a later remix": later_remix(release, candidate),
     }
     return named or next((found for found, failed in tracks.items() if failed), None)
 
