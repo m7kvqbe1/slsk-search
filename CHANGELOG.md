@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.3 (2026-12-19)
+
+### Bug Fixes
+
+- Don't take a later remix or a record featuring the artist for the original
+  ([`0945a95`](https://github.com/m7kvqbe1/slsk-search/commit/0945a953389b3f07c3a5b9443e0df3301dafb56a))
+
+
 ## v0.3.2 (2026-12-19)
 
 ### Bug Fixes

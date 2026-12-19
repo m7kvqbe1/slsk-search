@@ -1,6 +1,6 @@
 [project]
 name = "slsk-search"
-version = "0.3.2"
+version = "0.3.3"
 description = "A long-running Soulseek downloader for a wanted list of releases"
 readme = "README.md"
 license = "GPL-3.0-or-later"
