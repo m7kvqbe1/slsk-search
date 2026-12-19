@@ -50,6 +50,7 @@ For `Unknown Artist`, `Various` and `VA`:
 - a catalogue number has to stand apart from other digits and isn't looked for inside MusicBrainz IDs, so `drift-1` isn't found in `Drift - 1995` and `AB01` isn't found in `(mbid:f4857fb9-e255-4dc6-ab01-…)`
 - a title that's just the catalogue number, like `Lumen005`, also counts when the number is anywhere in the path, even as a tag (`Kit Arlo - Night Channel [LUMEN005]`), as long as the artist is there too. Under a placeholder artist the folder mustn't name another artist and title as well, so `Various - AB01` doesn't take `[AB01] Odd Ray - Break The Glass`, a different label's AB01
 - a bracket at the end of the title, like `Hold The Light (2002 Rework)`, can be left out when the catalogue number is in the path (`[HPR32.32] Lumen - Hold The Light (incl. 2002 Rework)`); without it, the bracket has to be there, since it usually names a particular mix
+- the catalogue number and the whole title in the folder's own name are enough when the artist is missing, spelt differently or in another order, or the title isn't on its own the way the rules above want (`kitarlo_and_ray-the_long_night-(lmn009)`, `[HBR 025] Various - Harbour Lights - Dusk 320 2013`). The title still has to end where the name does, or be followed only by a number, a tag, `EP` or `LP`, so `[LMN01] Various - Night Swim Rewound` doesn't count for `Night Swim`, and a title that's just the catalogue number gets nothing from this. Remixes, other volumes, later discs and the other checks below still apply
 
 ### Credits and split releases
 

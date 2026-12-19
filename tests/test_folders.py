@@ -1237,6 +1237,60 @@ def test_a_self_titled_release_can_be_named_by_artist_and_catalogue_number(folde
 
 
 @pytest.mark.parametrize(
+    ("line", "catno", "folder", "reason"),
+    [
+        (
+            "Odd Ray & Kit Arlo - The Long Night Of Saint Jim",
+            "LMN 009",
+            "@@x\\release\\oddray_and_arlo-the_long_night_of_saint_jim-(lmn009)",
+            None,
+        ),
+        (
+            "Various - Harbour Lights Dusk",
+            "HBR025",
+            "@@x\\labels\\[HBR 025] Various - Harbour Lights - Dusk 320 2013",
+            None,
+        ),
+        (
+            "Various - Night Swim Vol.6",
+            "LUMEN LTD9",
+            "@@x\\Vinyls\\VA - Night Swim Vol.6 (Vinyl Only) LUMEN LTD9",
+            None,
+        ),
+        ("Kit Arlo, Odd Ray - K&O EP", "LMN16", "@@x\\House\\Odd_Ray_x_Kit_Arlo-K_And_O_EP-(LMN16)-WEB-2026-BB", None),
+        (
+            "Odd Ray & Kit Arlo - The Long Night",
+            "LMN 009",
+            "@@x\\Odd_Ray-LMN009-(LMN009)-WEB-2023",
+            "title not in the folder name",
+        ),
+        (
+            "Odd Ray & Kit Arlo - The Long Night",
+            "LMN 009",
+            "@@x\\[LMN 009] Odd Ray - The Long Night (Remixes)",
+            "remix, live or bundle",
+        ),
+        (
+            "Various - Night Swim Vol.6",
+            "LUMEN LTD9",
+            "@@x\\VA - Night Swim Vol.7 LUMEN LTD9",
+            "different volume or part",
+        ),
+        (
+            "Odd Ray & Kit Arlo - The Long Night",
+            "LMN 009",
+            "@@x\\oddray_and_arlo-the_long_night",
+            "artist not in the path",
+        ),
+    ],
+)
+def test_the_catalogue_number_and_full_title_are_enough_without_the_artist(line, catno, folder, reason):
+    release = parse_release(line)
+    release = ReleaseSpec(line, release.artist, release.title, catno=catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
     ("files", "expected"),
     [
         ((("01.mp3", 30_000_000), ("02.mp3", 1162)), 1),

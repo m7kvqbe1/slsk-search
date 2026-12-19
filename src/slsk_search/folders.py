@@ -25,6 +25,17 @@ REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs", "revisite
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
 ARTIST_FOLDER_WORDS = COLLECTION_WORDS | {"collection"}
+CATALOGUE_NUMBER_OVERRIDES = frozenset(
+    {
+        "artist not in the path",
+        "title not in the folder name",
+        "title not on its own under a placeholder artist",
+        "short title not next to the artist",
+        "title starting with the artist's name not on its own",
+        "one-word title not opening a part",
+        "self-titled release not named in full",
+    }
+)
 PARTS_WORDS = frozenset({"parts", "stems", "loops"})
 DJ_EDIT_WORDS = frozenset({"clean", "dirty", "intro", "outro", "acapella", "acappella"})
 SEQUEL_DIGIT = re.compile(r"[2-9]")
@@ -712,6 +723,26 @@ def another_years_tracks(release: ReleaseSpec, candidate: FolderCandidate) -> bo
     return any(names_another_year(file, title, release.year) for file in candidate.files)
 
 
+def ends_a_title(word: str) -> bool:
+    return any(character.isdigit() for character in word) or is_tag_word(word) or word in OPTIONAL_WORDS
+
+
+def named_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate, reason: str) -> bool:
+    title = [word for word in core(words(main_part(release.title))) if word != "and"]
+    name = [word for word in words(own_name(candidate.folder)) if word != "and"]
+    following = [
+        name[start + len(title) : start + len(title) + 1]
+        for start in range(len(name) - len(title) + 1)
+        if title and name[start : start + len(title)] == title
+    ]
+    return (
+        reason in CATALOGUE_NUMBER_OVERRIDES
+        and compact("".join(title)) != compact(release.catno or "")
+        and any(not after or ends_a_title(after[0]) for after in following)
+        and names_catalogue_number(release.catno, candidate.folder)
+    )
+
+
 def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     if in_sample_library(candidate.folder):
         return "in a sample library"
@@ -724,7 +755,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
         matches_as_credited(credit, candidate) and leads_the_name(credit, candidate)
         for credit in partner_credits(release)
     )
-    named = None if reason and credited_otherwise else reason
+    named = None if reason and (credited_otherwise or named_by_catalogue_number(release, candidate, reason)) else reason
     tracks = {
         "only DJ edits": only_dj_edits(release, candidate),
         "another year's version": another_years_tracks(release, candidate),
