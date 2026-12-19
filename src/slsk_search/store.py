@@ -24,6 +24,7 @@ ADDED_COLUMNS = {
     "upgrade_from": "INTEGER",
     "progress_bytes": "INTEGER",
     "searched_at": "REAL",
+    "searches": "INTEGER NOT NULL DEFAULT 0",
 }
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
@@ -47,7 +48,8 @@ CREATE TABLE IF NOT EXISTS releases (
     catno TEXT,
     upgrade_from INTEGER,
     progress_bytes INTEGER,
-    searched_at REAL
+    searched_at REAL,
+    searches INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -131,6 +133,7 @@ class Release:
     upgrade_from: int | None
     progress_bytes: int | None
     searched_at: float | None
+    searches: int
 
     @property
     def spec(self) -> ReleaseSpec:
@@ -410,7 +413,8 @@ class Store:
     ) -> str:
         with self.transaction() as connection:
             connection.execute(
-                "UPDATE releases SET attempts = attempts + ?, searched_at = ?, updated_at = ? WHERE id = ?",
+                "UPDATE releases SET attempts = attempts + ?, searches = searches + 1, searched_at = ?, updated_at = ? "
+                "WHERE id = ?",
                 (0 if extra else 1, now, now, release_id),
             )
             connection.execute(
@@ -529,7 +533,7 @@ class Store:
             )
             connection.execute(
                 "UPDATE releases SET status = 'done', completed_at = ?, updated_at = ?, last_error = NULL, "
-                "upgrade_from = ?, attempts = 0, next_attempt_at = ? WHERE id = ?",
+                "upgrade_from = ?, attempts = 0, searches = 0, next_attempt_at = ? WHERE id = ?",
                 (now, now, upgrade_from, upgrade_at, release_id),
             )
 
@@ -569,7 +573,7 @@ class Store:
     def retry(self, release_ids: Iterable[int], now: float) -> int:
         ids = tuple(release_ids)
         return self.connection.execute(
-            "UPDATE releases SET status = 'pending', attempts = 0, next_attempt_at = 0, last_error = NULL, "
+            "UPDATE releases SET status = 'pending', attempts = 0, searches = 0, next_attempt_at = 0, last_error = NULL, "
             f"updated_at = ? WHERE id IN ({placeholders(ids)}) AND status IN ('pending', 'given_up', 'skipped')",
             (now, *ids),
         ).rowcount
@@ -588,7 +592,7 @@ class Store:
         with self.transaction() as connection:
             for release, files in chosen:
                 connection.execute(
-                    "UPDATE releases SET upgrade_from = ?, attempts = 0, next_attempt_at = ?, updated_at = ? WHERE id = ?",
+                    "UPDATE releases SET upgrade_from = ?, attempts = 0, searches = 0, next_attempt_at = ?, updated_at = ? WHERE id = ?",
                     (len(files) - stubs([(file.remote_path, file.size) for file in files]), now, now, release.id),
                 )
         return len(chosen)

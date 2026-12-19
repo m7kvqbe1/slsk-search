@@ -114,7 +114,7 @@ class Service:
             return release
 
         queries = release.spec.queries
-        query = queries[release.attempts % len(queries)]
+        query = queries[release.searches % len(queries)]
         limit = self.config.search_window + GATEWAY_TIMEOUT
 
         try:

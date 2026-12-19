@@ -623,6 +623,20 @@ def test_each_search_of_a_release_takes_turns_between_its_wordings(store, config
     assert gateway.searched == ["Burial Kode9 Kindred EP", "Burial Kindred"]
 
 
+def test_searches_of_a_given_up_release_still_take_turns_between_its_wordings(store, config):
+    store.add([parse_release("Burial / Kode9 - Kindred EP")], now=0)
+    gateway = FakeGateway()
+    clock = Clock()
+    service = make_service(store, replace(config, retry_backoff=(60,), max_attempts=1), gateway, clock)
+
+    for _ in range(3):
+        run(service.search_next())
+        clock.now += 61
+
+    assert store.releases()[0].status == "given_up"
+    assert gateway.searched == ["Burial Kode9 Kindred EP", "Burial Kindred", "Burial Kode9 Kindred EP"]
+
+
 def test_a_lone_copy_that_skips_track_numbers_is_kept_and_searched_for_again(store, config):
     clock = Clock()
     gateway = FakeGateway(results={QUERY: [kindred("alice", ("02 Loner.flac", "03 Rain.flac"))]})
