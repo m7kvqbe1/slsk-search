@@ -121,7 +121,7 @@ stateDiagram-v2
 - **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, and after 8 searches it's marked `given_up`.
 - **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day. These extra searches don't count toward the 8.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
-- **Searches** alternate between the full wording and a shorter core wording, 30 s apart. Releases never searched go first; everything else that's due, partial copies included, goes in the order it came due.
+- **Searches** take turns between the full wording, a shorter core wording and the catalogue number, 30 s apart. Releases never searched go first; everything else that's due, partial copies included, goes in the order it came due.
 
 The full rules, with examples, are in [docs/how-it-decides.md](docs/how-it-decides.md).
 

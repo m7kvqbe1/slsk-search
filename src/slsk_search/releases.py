@@ -42,12 +42,20 @@ class ReleaseSpec:
         title = BRACKETED.sub(" ", OTHER_SIDES.sub("", self.title))
         kept = [word for word in title.split() if re.sub(r"[^a-z]", "", word.casefold()) not in RECORD_FORMATS]
         core = normalise_query(" ".join([artist, *kept]))
-        return list(dict.fromkeys(query for query in (self.query, core) if query))
+        named = tokens(f"{self.query} {core}")
+        numbers = [query for query in catalogue_queries(self.catno) if not tokens(query) <= named]
+        return list(dict.fromkeys(query for query in (self.query, core, *numbers) if query))
 
     @property
     def directory_name(self) -> str:
         name = f"{self.artist} - {self.title}" if self.artist else self.title
         return UNSAFE_PATH_CHARACTERS.sub("_", name).strip(" .") or "untitled"
+
+
+def catalogue_queries(catno: str | None) -> list[str]:
+    joined = re.sub(r"[^A-Za-z0-9]", "", catno or "")
+    distinctive = len(joined) >= 5 and re.search(r"[A-Za-z]", joined) and re.search(r"\d", joined)
+    return [joined] if distinctive else []
 
 
 def parse_release(line: str) -> ReleaseSpec:

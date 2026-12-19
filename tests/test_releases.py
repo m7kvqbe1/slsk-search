@@ -161,3 +161,25 @@ def test_words_ignore_accents(text, expected):
 )
 def test_a_release_has_a_core_wording_to_search_for_as_well(line, queries):
     assert parse_release(line).queries == queries
+
+
+@pytest.mark.parametrize(
+    ("catno", "extra"),
+    [
+        ("LMN 009", ["LMN009"]),
+        ("HBR025", ["HBR025"]),
+        ("LUMEN LTDX9", ["LUMENLTDX9"]),
+        ("KO-16", []),
+        ("12345", []),
+        ("Lumen", []),
+        (None, []),
+    ],
+)
+def test_a_distinctive_catalogue_number_is_searched_for_as_well(catno, extra):
+    release = ReleaseSpec("Kit Arlo - Night Swim", "Kit Arlo", "Night Swim", catno=catno)
+    assert release.queries == ["Kit Arlo Night Swim", *extra]
+
+
+def test_a_catalogue_number_title_is_not_searched_for_twice():
+    release = ReleaseSpec("Kit Arlo - LMN009", "Kit Arlo", "LMN009", catno="LMN009")
+    assert release.queries == ["Kit Arlo LMN009"]
