@@ -765,7 +765,7 @@ def skips_sides(names: list[str]) -> bool:
         side: sorted(int(p[2]) for p in positions if p[1].lower() == side) for side in {p[1].lower() for p in positions}
     }
     letters = sorted(sides)
-    return letters != [chr(ord("a") + n) for n in range(len(letters))] or any(
+    return letters != [chr(ord("a") + n) for n in range(max(len(letters), 2))] or any(
         numbers != list(range(1, len(numbers) + 1)) for numbers in sides.values()
     )
 

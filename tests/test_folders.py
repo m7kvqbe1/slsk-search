@@ -954,6 +954,8 @@ def test_a_trailing_bracket_in_the_title_can_go_when_the_catalogue_number_is_the
         (["B1 Night Channel.flac", "B2 Glow.flac"], True),
         (["A1 Dawn.flac", "B1 Glow.flac", "C2 Nightfall.flac"], True),
         (["A1 Dawn.flac", "A2 Glow.flac", "B1 Nightfall.flac", "B2 Under The Pier.flac"], False),
+        (["A1 Kit Arlo - Dawn.flac"], True),
+        (["a1 - Dawn.flac", "a2 - Glow.flac", "a3 - Nightfall.flac"], True),
         (
             ["LMN7 - A1 - Kit Arlo - Glow.flac", "LMN7 - A2 - Kit Arlo - Dub.flac", "LMN7 - B2 - Kit Arlo - Pier.flac"],
             True,
