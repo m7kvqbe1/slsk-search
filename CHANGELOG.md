@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.2 (2026-12-19)
+
+### Bug Fixes
+
+- Don't take sound clips from a video editor's folder for a release
+  ([`34c2b24`](https://github.com/m7kvqbe1/slsk-search/commit/34c2b2421d86f6a100c260a59fd175a908c164e9))
+
+
 ## v0.3.1 (2026-12-19)
 
 ### Bug Fixes
