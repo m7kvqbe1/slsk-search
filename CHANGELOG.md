@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.14 (2026-12-19)
+
+### Bug Fixes
+
+- Count a copy with only side A of a record as partial
+  ([`088ad43`](https://github.com/m7kvqbe1/slsk-search/commit/088ad4323206df4511b9ced076b822da3996b10a))
+
+
 ## v0.2.13 (2026-12-18)
 
 ### Bug Fixes
