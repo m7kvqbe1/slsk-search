@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v0.3.0 (2026-12-19)
+
+### Bug Fixes
+
+- Accept a folder named by the catalogue number and full title when the artist is missing
+  ([`8688068`](https://github.com/m7kvqbe1/slsk-search/commit/8688068d96b0161b98a6362e842814f233034d66))
+
+- Keep taking turns between search wordings after a release is given up
+  ([`53a9e3b`](https://github.com/m7kvqbe1/slsk-search/commit/53a9e3bad1897a15941e524e75e5741e8d165a19))
+
+### Features
+
+- Search for a distinctive catalogue number as well as the artist and title
+  ([`de3db91`](https://github.com/m7kvqbe1/slsk-search/commit/de3db91a0ebba9d1f16f0e8608c09e4b0e594377))
+
+
 ## v0.2.14 (2026-12-19)
 
 ### Bug Fixes
