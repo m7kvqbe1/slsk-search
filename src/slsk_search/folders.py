@@ -23,6 +23,7 @@ SERIES_MARKERS = frozenset({"vol", "volume", "pt", "part"})
 REMIX_WORDS = frozenset({"remix", "remixes", "remixed", "rmx", "rmxs", "revisited"})
 LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
+VIDEO_EDITING_WORDS = frozenset({"edits", "edit", "editing", "projects", "project", "clips", "footage"})
 ARTIST_FOLDER_WORDS = COLLECTION_WORDS | {"collection"}
 CATALOGUE_NUMBER_OVERRIDES = frozenset(
     {
@@ -257,6 +258,13 @@ def in_sample_library(folder: str) -> bool:
     return any(
         (words(part)[-1:] in (["samples"], ["loops"])) or words(part) in (["sample", "packs"], ["sample", "pack"])
         for part in parents
+    )
+
+
+def in_video_editing(folder: str) -> bool:
+    return any(
+        "video" in found and set(found) & VIDEO_EDITING_WORDS
+        for found in (words(part) for part in re.split(r"[\\/]", split_remote_path(folder)[0]))
     )
 
 
@@ -748,6 +756,9 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
 
     if in_unfinished_downloads(candidate.folder):
         return "in someone's unfinished downloads"
+
+    if in_video_editing(candidate.folder):
+        return "in a video editor's files"
 
     reason = named_mismatch(release, candidate)
     credited_otherwise = any(matches_as_credited(credit, candidate) for credit in credits(release)) or any(

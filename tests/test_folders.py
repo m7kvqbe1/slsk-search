@@ -1329,3 +1329,25 @@ def test_a_folder_of_someone_elses_unfinished_downloads_is_not_a_release(folder,
     release = parse_release("Kit Arlo - Night Channel")
 
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == expected
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "@@x\\-=VIDEO EDITS=-\\kit arlo\\low tide",
+        "@@x\\Video Projects\\Kit Arlo - Low Tide",
+    ],
+)
+def test_a_folder_of_video_editing_sounds_is_not_a_release(folder):
+    release = ReleaseSpec("Kit Arlo - Low Tide", "Kit Arlo", "Low Tide")
+
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == "in a video editor's files"
+
+
+def test_a_folder_of_video_game_music_is_still_a_release():
+    release = ReleaseSpec("Kit Arlo - Low Tide", "Kit Arlo", "Low Tide")
+
+    assert (
+        mismatch(release, FolderCandidate("alice", "@@x\\Video Game Music\\Kit Arlo - Low Tide", (), True, 0, 0))
+        is None
+    )
