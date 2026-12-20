@@ -25,6 +25,7 @@ LIVE_WORDS = frozenset({"live", "alive"})
 COLLECTION_WORDS = frozenset({"bundle", "discography"})
 FEATURE_WORDS = frozenset({"feat", "ft", "featuring"})
 LATER_RECORD_GAP = 3
+MOST_EP_TRACKS = 9
 VIDEO_EDITING_WORDS = frozenset({"edits", "edit", "editing", "projects", "project", "clips", "footage"})
 ARTIST_FOLDER_WORDS = COLLECTION_WORDS | {"collection"}
 CATALOGUE_NUMBER_OVERRIDES = frozenset(
@@ -731,6 +732,14 @@ def later_remix(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     )
 
 
+def album_for_an_ep(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
+    return (
+        "ep" in words(release.title)
+        and "ep" not in words(own_name(candidate.folder))
+        and sum(is_audio(file.name) for file in candidate.files) > MOST_EP_TRACKS
+    )
+
+
 def names_another_year(file: FolderFile, title: list[str], year: int | None) -> bool:
     raw = file.name.rsplit(".", 1)[0]
     found = core(words(raw))
@@ -794,6 +803,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
         "only DJ edits": only_dj_edits(release, candidate),
         "another year's version": another_years_tracks(release, candidate),
         "a later remix": later_remix(release, candidate),
+        "an album, not the EP": album_for_an_ep(release, candidate),
     }
     return named or next((found for found, failed in tracks.items() if failed), None)
 

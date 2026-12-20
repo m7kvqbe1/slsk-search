@@ -32,6 +32,7 @@ Short names are held to more:
 - `Collection` straight after the title, or `Best Of`, `Greatest Hits`, `The Story Of` or `Sampler` anywhere, marks a compilation, so `Velvet Jazz` doesn't take `Label Sampler Velvet Jazz`
 - a folder whose every file is an acapella or DJ pool edit, like a lone `07 Slow Return (Acapella Mix).mp3`, doesn't count unless the title asks for one
 - a folder named with a year at least 3 years after the release's, whose every file is a remix the title doesn't ask for or where the artist only appears after `feat.` or `ft.`, is a later record built on it and doesn't count, so `Lumen & Kit Arlo - Low Tide (2000)` holding only remixes, or `Rook ft. Kit Arlo - 2010 - Low Tide`, isn't Kit Arlo's 1979 *Low Tide*; a remix 12" from the release's own time still counts
+- a folder of more than 9 tracks whose name drops the EP from an EP's title is the album the EP came from, so `Various\Sounds Like Lumen` with 14 tracks isn't *Sounds Like Lumen EP*
 - a `CD2`, `Disc 3` or later disc folder on its own is only part of a set, so it doesn't count; `CD1` does
 - a volume or part number in the folder name (`Vol.2`, `Pt 1`, `Part II`) must also be in the title, so `Harbour Lights EP` doesn't take `Harbour Lights Vol.2`
 

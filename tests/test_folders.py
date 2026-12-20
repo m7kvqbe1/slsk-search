@@ -1369,3 +1369,18 @@ def test_a_later_record_that_remixes_or_features_the_artist_is_not_the_release(f
     files = tuple(FolderFile(f"{folder}\\{name}", 1000) for name in names)
 
     assert (mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == "a later remix") is expected
+
+
+@pytest.mark.parametrize(
+    ("folder", "tracks", "expected"),
+    [
+        ("@@x\\Various\\Sounds Like Lumen", 14, "an album, not the EP"),
+        ("@@x\\Various\\Sounds Like Lumen EP", 14, None),
+        ("@@x\\Various\\Sounds Like Lumen", 4, None),
+    ],
+)
+def test_a_folder_of_many_tracks_without_ep_in_its_name_is_the_album_not_the_ep(folder, tracks, expected):
+    release = ReleaseSpec("Various - Sounds Like Lumen EP", "Various", "Sounds Like Lumen EP")
+    files = tuple(FolderFile(f"{folder}\\Kit Arlo - Track {n}.flac", 1000) for n in range(1, tracks + 1))
+
+    assert mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == expected
