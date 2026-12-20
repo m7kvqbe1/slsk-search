@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.4 (2026-12-20)
+
+### Bug Fixes
+
+- Don't take the album an EP came from for the EP
+  ([`4568210`](https://github.com/m7kvqbe1/slsk-search/commit/45682103169427762c2fe843eacef805ac536d87))
+
+
 ## v0.3.3 (2026-12-19)
 
 ### Bug Fixes
