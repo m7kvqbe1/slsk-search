@@ -2,6 +2,17 @@
 
 <!-- version list -->
 
+## v0.3.7 (2026-12-21)
+
+### Bug Fixes
+
+- Match any of a release's several catalogue numbers in the folder path
+  ([`df45675`](https://github.com/m7kvqbe1/slsk-search/commit/df456755c7dc5fecdb5af13d7e0f298a69ff8a5b))
+
+- Search for each of a release's several catalogue numbers separately
+  ([`02f5eb9`](https://github.com/m7kvqbe1/slsk-search/commit/02f5eb96832529482fa2c122aeab4727f6693634))
+
+
 ## v0.3.6 (2026-12-21)
 
 ### Bug Fixes
