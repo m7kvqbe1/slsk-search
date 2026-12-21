@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.6 (2026-12-21)
+
+### Bug Fixes
+
+- Match a named artist's untitled release by its catalogue number in the path
+  ([`c3407ce`](https://github.com/m7kvqbe1/slsk-search/commit/c3407ceb174c22eeab1a7a6ab684748bd1ec15a2))
+
+
 ## v0.3.5 (2026-12-21)
 
 ### Bug Fixes
