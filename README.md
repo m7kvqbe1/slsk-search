@@ -40,7 +40,7 @@ If the username doesn't exist yet, Soulseek registers it on your first login. Ed
 | `shared_dirs` | none | folders shared back to the network; many users won't upload to people who share nothing |
 | `max_active_releases` | `20` | releases in flight at once, never two from the same user |
 | `start_timeout`, `stall_timeout` | 20 min, 1 h | how long a source gets to start, and to send each 1 MB, before the next one is tried |
-| `retry_backoff`, `max_attempts` | 1 h, 4 h, 12 h, daily; 8 | the wait between searches for a release with no source, and searches before it's `given_up` |
+| `retry_backoff`, `max_attempts` | 1 h, 4 h, 12 h, daily; 0 | the wait between searches for a release with no source, and searches before it's `given_up` (0 never gives up) |
 | `search_window`, `search_interval` | 20 s, 30 s | how long each search collects replies, and the gap between searches; searching faster gets the account throttled |
 | `listen_port`, `upnp` | `60000`, on | the port peers connect to (and the next one up), opened on the router by UPnP |
 
@@ -99,7 +99,7 @@ stateDiagram-v2
     [*] --> pending: slsk add
     pending --> found: search finds matching folders
     pending --> pending: nothing matched, wait 1 h, 4 h, 12 h, then daily
-    pending --> given_up: 8 searches without a match
+    pending --> given_up: max_attempts searches without a match, if set
     given_up --> found: a search while nothing else is due finds a match
     found --> downloading: a slot is free
     downloading --> found: source fails or stalls, next candidate
@@ -118,8 +118,8 @@ stateDiagram-v2
 - **Whole folders:** it fetches the folder's full contents, in one format, skipping duplicates. `min_bitrate` applies even when the bitrate isn't reported.
 - **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, more tracks, higher bitrate, a shorter queue, then speed.
 - **Downloads:** up to `max_active_releases` (20) at once, never two from the same user.
-- **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, and after 8 searches it's marked `given_up`.
-- **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day. These extra searches don't count toward the 8.
+- **Failures:** a source that doesn't start within 20 minutes or sends under 1 MB an hour is dropped for the next one. With none left, the release is searched again after 1 h, 4 h, 12 h, then daily, for as long as it takes. Setting `max_attempts` marks it `given_up` after that many searches instead.
+- **Never idle:** when no search is due, it searches whichever release it doesn't have yet, given-up ones included, was searched longest ago, but none more than once an hour, since who's online changes through the day. These extra searches don't count toward `max_attempts`.
 - **Partial copies** are kept while it keeps looking for a fuller one. The old copy is moved aside, never deleted.
 - **Searches** take turns between the full wording, a shorter core wording and the catalogue number, 30 s apart. Releases never searched go first; everything else that's due, partial copies included, goes in the order it came due.
 

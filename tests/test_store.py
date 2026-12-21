@@ -483,3 +483,25 @@ def test_an_extra_search_that_finds_a_folder_still_downloads_it(store):
     store.record_search(release.id, [], POLICY, now=0)
 
     assert store.record_search(release.id, [candidate("alice")], POLICY, now=30, extra=True) == "found"
+
+
+def test_a_release_is_never_given_up_without_a_search_limit(store):
+    release = add_one(store)
+    endless = RetryPolicy(backoff=(60, 600), max_attempts=0)
+
+    statuses = {store.record_search(release.id, [], endless, now=index * 1000) for index in range(20)}
+
+    assert statuses == {"pending"}
+    assert store.next_due(now=100_000).id == release.id
+
+
+def test_an_upgrade_keeps_looking_without_a_search_limit(store):
+    release = add_one(store)
+    finished_with(store, release, "alice", upgrade_from=1)
+    endless = RetryPolicy(backoff=(60, 600), max_attempts=0)
+
+    for index in range(20):
+        store.record_search(release.id, [], endless, now=1000 + index * 1000)
+
+    assert store.release(release.id).upgrade_from == 1
+    assert store.next_due(now=100_000).id == release.id

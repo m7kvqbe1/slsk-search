@@ -386,7 +386,7 @@ class Store:
         attempts, completed_at = connection.execute(
             "SELECT attempts, completed_at FROM releases WHERE id = ?", (release_id,)
         ).fetchone()
-        exhausted = attempts >= policy.max_attempts
+        exhausted = 0 < policy.max_attempts <= attempts
         delay = policy.backoff[min(max(attempts - 1, 0), len(policy.backoff) - 1)]
 
         if completed_at is not None:

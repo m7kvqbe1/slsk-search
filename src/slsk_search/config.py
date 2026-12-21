@@ -42,8 +42,8 @@ stall_timeout = 3600
 # Seconds to wait before searching again for a release with no usable source, per attempt.
 retry_backoff = [3600, 14400, 43200, 86400]
 
-# Searches per release before it is marked given_up.
-max_attempts = 8
+# Searches per release before it is marked given_up; 0 keeps searching for ever.
+max_attempts = 0
 
 # Candidate folders kept per search.
 max_candidates = 10
@@ -66,7 +66,7 @@ class Config:
     start_timeout: float = 1200
     stall_timeout: float = 3600
     retry_backoff: tuple[int, ...] = (3600, 14400, 43200, 86400)
-    max_attempts: int = 8
+    max_attempts: int = 0
     max_candidates: int = 10
 
     @property
