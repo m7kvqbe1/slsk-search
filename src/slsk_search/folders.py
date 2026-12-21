@@ -559,6 +559,14 @@ def credited(release: ReleaseSpec, artist: list[str], candidate: FolderCandidate
     )
 
 
+def numbered_and_dated(release: ReleaseSpec, folder: str) -> bool:
+    return (
+        compact(release.title) == compact(release.catno or "")
+        and str(release.year) in FULL_YEAR.findall(own_name(folder))
+        and names_catalogue_number(release.catno, folder)
+    )
+
+
 def dated_before(year: int | None, name: str, title: str) -> bool:
     years = [int(found) for found in FULL_YEAR.findall(name) if found not in FULL_YEAR.findall(title)]
     return year is not None and bool(years) and max(years) < year
@@ -591,6 +599,9 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
             return "placeholder name without the catalogue number"
 
         return None if has_run(name, title) else "title not in the folder name"
+
+    if artist in PLACEHOLDER_ARTISTS and numbered_and_dated(release, candidate.folder):
+        return None
 
     if artist in PLACEHOLDER_ARTISTS and not stands_alone(release, raw, title):
         return "title not on its own under a placeholder artist"

@@ -1384,3 +1384,31 @@ def test_a_folder_of_many_tracks_without_ep_in_its_name_is_the_album_not_the_ep(
     files = tuple(FolderFile(f"{folder}\\Kit Arlo - Track {n}.flac", 1000) for n in range(1, tracks + 1))
 
     assert mismatch(release, FolderCandidate("alice", folder, files, True, 0, 0)) == expected
+
+
+@pytest.mark.parametrize(
+    ("year", "folder", "reason"),
+    [
+        (2019, "@@x\\HOUSE\\[ARTISTS]\\Kit Arlo & Rook\\Kit Arlo- Rook- Vale (2019) [LMN12005] [WEB FLAC]", None),
+        (
+            2019,
+            "@@x\\HOUSE\\[ARTISTS]\\Kit Arlo & Rook\\Kit Arlo- Rook- Vale (2021) [LMN12005] [WEB FLAC]",
+            "title not on its own under a placeholder artist",
+        ),
+        (
+            2019,
+            "@@x\\HOUSE\\[ARTISTS]\\Kit Arlo & Rook\\Kit Arlo- Rook- Vale [LMN12005] [WEB FLAC]",
+            "title not on its own under a placeholder artist",
+        ),
+        (
+            None,
+            "@@x\\HOUSE\\[ARTISTS]\\Kit Arlo & Rook\\Kit Arlo- Rook- Vale (2019) [LMN12005] [WEB FLAC]",
+            "title not on its own under a placeholder artist",
+        ),
+    ],
+)
+def test_a_catalogue_number_title_under_a_placeholder_artist_matches_a_folder_with_that_number_and_year(
+    year, folder, reason
+):
+    release = ReleaseSpec("Various - LMN12005", "Various", "LMN12005", year, "Lumen Recordings", "LMN12005")
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
