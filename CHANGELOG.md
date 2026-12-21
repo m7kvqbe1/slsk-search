@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.4.0 (2026-12-21)
+
+### Features
+
+- Keep searching for every release by default instead of giving up after 8 searches
+  ([`c3d1264`](https://github.com/m7kvqbe1/slsk-search/commit/c3d126408d67911534e13ce0d0538937f7774b79))
+
+
 ## v0.3.7 (2026-12-21)
 
 ### Bug Fixes
