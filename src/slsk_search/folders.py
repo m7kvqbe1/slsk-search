@@ -242,8 +242,11 @@ def compact(text: str) -> str:
 
 
 def names_catalogue_number(catno: str | None, folder: str) -> bool:
-    number = compact(catno or "")
     path = compact(IDENTIFIER.sub(" ", folder))
+    return any(names_number(compact(number), path) for number in (catno or "").split(","))
+
+
+def names_number(number: str, path: str) -> bool:
     return len(number) >= 4 and any(
         not (number[-1].isdigit() and path[end : end + 1].isdigit())
         and not (number[0].isdigit() and path[start - 1 : start].isdigit())

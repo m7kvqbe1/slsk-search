@@ -1428,3 +1428,23 @@ def test_a_catalogue_number_title_under_a_placeholder_artist_matches_a_folder_wi
 def test_an_untitled_release_matches_its_artist_and_catalogue_number(artist, catno, folder, reason):
     release = ReleaseSpec(f"{artist} - Untitled", artist, "Untitled", 2018, "Lumen", catno)
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("labels\\Lumen\\[LMN05] VA - Night Sync Volume II (2013) [FLAC]", None),
+        ("labels\\Lumen\\[LMN005] VA - Night Sync Volume II (2013) [FLAC]", None),
+        ("labels\\Lumen\\[LMN06] VA - Night Sync Volume II (2013) [FLAC]", "artist not in the path"),
+    ],
+)
+def test_any_of_several_catalogue_numbers_counts(folder, reason):
+    release = ReleaseSpec(
+        "Kit Arlo & Rook - Night Sync Volume II",
+        "Kit Arlo & Rook",
+        "Night Sync Volume II",
+        2013,
+        "Lumen",
+        "LMN05, LMN005",
+    )
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
