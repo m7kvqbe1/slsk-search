@@ -1412,3 +1412,19 @@ def test_a_catalogue_number_title_under_a_placeholder_artist_matches_a_folder_wi
 ):
     release = ReleaseSpec("Various - LMN12005", "Various", "LMN12005", year, "Lumen Recordings", "LMN12005")
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("artist", "catno", "folder", "reason"),
+    [
+        ("Kit Arlo", "LMN003", "SELLOS\\LUMEN\\LUMEN-LMN003__Kit_Arlo-Lumen_Sunset_Series_3-LMN003-Vinyl-2018", None),
+        ("Kit Arlo", "LMN003", "Collection\\2018\\Kit Arlo - Lumen Sunset Series LMN003 (Vinyl Only)", None),
+        ("Vale", "LMN 1", "music\\unsorted\\Vale-Lumen_Limited_1-(LMN1)-WEB-2009", None),
+        ("Kit Arlo", "LMN003", "music\\K\\Kit Arlo\\Lumen Sunset Series 3", "title not in the folder name"),
+        ("Kit Arlo", "LMN003", "music\\Rook-Lumen_Sunset_Series_3-LMN003-Vinyl-2018", "title not in the folder name"),
+        ("Kit Arlo", "LMN003", "music\\Kit Arlo\\2018 - Untitled", None),
+    ],
+)
+def test_an_untitled_release_matches_its_artist_and_catalogue_number(artist, catno, folder, reason):
+    release = ReleaseSpec(f"{artist} - Untitled", artist, "Untitled", 2018, "Lumen", catno)
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

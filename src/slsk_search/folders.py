@@ -606,6 +606,13 @@ def named_mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | No
     if artist in PLACEHOLDER_ARTISTS and not stands_alone(release, raw, title):
         return "title not on its own under a placeholder artist"
 
+    if (
+        title in PLACEHOLDER_TITLES
+        and names_catalogue_number(release.catno, candidate.folder)
+        and artist_present(artist, candidate)
+    ):
+        return None
+
     if is_weak(title):
         matched = (together and closes_a_part(raw, title)) or (alone and artist_present(artist, candidate))
         return None if matched else "short title not next to the artist"
