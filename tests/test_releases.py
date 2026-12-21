@@ -167,6 +167,9 @@ def test_a_release_has_a_core_wording_to_search_for_as_well(line, queries):
     ("catno", "extra"),
     [
         ("LMN 009", ["LMN009"]),
+        ("LMN05, LMN005", ["LMN05", "LMN005"]),
+        ("LMN 009, LMN 009-ST1", ["LMN009", "LMN009ST1"]),
+        ("LMN 009, KO-16", ["LMN009"]),
         ("HBR025", ["HBR025"]),
         ("LUMEN LTDX9", ["LUMENLTDX9"]),
         ("KO-16", []),

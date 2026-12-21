@@ -53,9 +53,12 @@ class ReleaseSpec:
 
 
 def catalogue_queries(catno: str | None) -> list[str]:
-    joined = re.sub(r"[^A-Za-z0-9]", "", catno or "")
-    distinctive = len(joined) >= 5 and re.search(r"[A-Za-z]", joined) and re.search(r"\d", joined)
-    return [joined] if distinctive else []
+    joined = [re.sub(r"[^A-Za-z0-9]", "", number) for number in (catno or "").split(",")]
+    return list(dict.fromkeys(number for number in joined if is_distinctive(number)))
+
+
+def is_distinctive(number: str) -> bool:
+    return len(number) >= 5 and bool(re.search(r"[A-Za-z]", number)) and bool(re.search(r"\d", number))
 
 
 def parse_release(line: str) -> ReleaseSpec:
