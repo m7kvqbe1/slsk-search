@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.5 (2026-12-21)
+
+### Bug Fixes
+
+- Match a various release titled by its catalogue number when the folder has that number and year
+  ([`fa237a2`](https://github.com/m7kvqbe1/slsk-search/commit/fa237a28091e3e44ef965a98f6168aa697d21d81))
+
+
 ## v0.3.4 (2026-12-20)
 
 ### Bug Fixes
