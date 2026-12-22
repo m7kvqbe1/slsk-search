@@ -695,6 +695,21 @@ def names_another_record(release: ReleaseSpec, folder: str) -> bool:
     return len(named) > 1
 
 
+def numbered_parts(catno: str) -> tuple[str, str] | None:
+    found = re.fullmatch(r"([a-z]{3,})[\s._-]*(\d+)", catno.strip().lower())
+    return (found[1], found[2]) if found else None
+
+
+def names_another_catalogue_number(release: ReleaseSpec, folder: str) -> bool:
+    numbers = [parts for parts in map(numbered_parts, (release.catno or "").split(",")) if parts]
+    name = own_name(folder).lower()
+    return not names_catalogue_number(release.catno, folder) and any(
+        len(found) == len(digits) and int(found) != int(digits)
+        for prefix, digits in numbers
+        for found in re.findall(rf"(?<![a-z0-9]){re.escape(prefix)}[\s._-]*(\d+)(?!\d)", name)
+    )
+
+
 def titled_by_catalogue_number(release: ReleaseSpec, candidate: FolderCandidate) -> bool:
     artist = words(release.artist)
     return (
@@ -821,6 +836,7 @@ def mismatch(release: ReleaseSpec, candidate: FolderCandidate) -> str | None:
     )
     named = None if reason and (credited_otherwise or named_by_catalogue_number(release, candidate, reason)) else reason
     tracks = {
+        "another of the label's catalogue numbers": names_another_catalogue_number(release, candidate.folder),
         "only DJ edits": only_dj_edits(release, candidate),
         "another year's version": another_years_tracks(release, candidate),
         "a later remix": later_remix(release, candidate),

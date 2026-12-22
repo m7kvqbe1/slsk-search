@@ -1448,3 +1448,28 @@ def test_any_of_several_catalogue_numbers_counts(folder, reason):
         "LMN05, LMN005",
     )
     assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        (
+            "labelpack\\lumen\\[LUMEN047] Kit Arlo - Glow Line # Deep Water (2010)",
+            "another of the label's catalogue numbers",
+        ),
+        (
+            "labelpack\\lumen\\Kit_Arlo-Glow_Line_Deep_Water-(LUMEN_047)-WEB-2010",
+            "another of the label's catalogue numbers",
+        ),
+        ("labelpack\\lumen\\[LUMEN050] Kit Arlo - Glow Line # Deep Water (2010)", None),
+        ("labelpack\\lumen\\[LUMEN 50] Kit Arlo - Glow Line # Deep Water (2010)", None),
+        ("music\\Kit Arlo - Glow Line # Deep Water (Lumen 2010)", None),
+        ("music\\Kit Arlo - Glow Line # Deep Water", None),
+        ("LUMEN047-LUMEN050\\Kit Arlo - Glow Line # Deep Water", None),
+    ],
+)
+def test_a_folder_naming_another_of_the_labels_catalogue_numbers_is_another_record(folder, reason):
+    release = ReleaseSpec(
+        "Kit Arlo - Glow Line / Deep Water", "Kit Arlo", "Glow Line / Deep Water", 2010, "Lumen", "LUMEN 050"
+    )
+    assert mismatch(release, FolderCandidate("alice", folder, (), True, 0, 0)) == reason

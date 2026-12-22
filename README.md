@@ -114,7 +114,7 @@ stateDiagram-v2
 
 ## How it decides
 
-- **Matching:** a folder counts only if the title appears unbroken in the folder's own name and the artist in its path. Short titles, one-word artists, placeholder artists like `Various`, sequels, remixes, other years' versions and compilations are held to stricter rules.
+- **Matching:** a folder counts only if the title appears unbroken in the folder's own name and the artist in its path. Short titles, one-word artists, placeholder artists like `Various`, sequels, remixes, other years' versions and compilations are held to stricter rules, and a folder naming another of the label's catalogue numbers is another record.
 - **Whole folders:** it fetches the folder's full contents, in one format, skipping duplicates. `min_bitrate` applies even when the bitrate isn't reported.
 - **Ranking:** fuller copies first, then your `formats` order, lossless or 320 kbps, a free upload slot, more tracks, higher bitrate, a shorter queue, then speed.
 - **Downloads:** up to `max_active_releases` (20) at once, never two from the same user.
