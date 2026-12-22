@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.5.0 (2026-12-22)
+
+### Features
+
+- Answer bot checks that ask for a word and search again for that user's releases
+  ([`8ea49aa`](https://github.com/m7kvqbe1/slsk-search/commit/8ea49aadefc9c00d048f7920bcde6a10017c32a4))
+
+
 ## v0.4.0 (2026-12-21)
 
 ### Features
