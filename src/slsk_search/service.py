@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from itertools import count
 from pathlib import Path
 
+from .challenges import answer
 from .config import Config
 from .folders import (
     FolderCandidate,
@@ -84,6 +85,7 @@ class Service:
     clock: Callable[[], float] = time.time
     started_at: float = field(default_factory=time.time)
     username: str = ""
+    answered: set[str] = field(default_factory=set)
 
     @property
     def policy(self) -> RetryPolicy:
@@ -368,9 +370,19 @@ class Service:
         for download in self.store.downloads():
             await self.check(download)
 
-    def read_messages(self) -> None:
+    async def read_messages(self) -> None:
         for sender, text in self.gateway.messages():
             self.log(None, "message", f"{sender}: {text}")
+            word = answer(text)
+
+            if word and sender not in self.answered:
+                await self.reply(sender, word)
+
+    async def reply(self, sender: str, word: str) -> None:
+        self.answered.add(sender)
+        await self.gateway.send_message(sender, word)
+        self.log(None, "answered", f"{sender}: {word}")
+        self.store.retry(self.store.failed_from(sender), self.clock())
 
     def heartbeat(self) -> None:
         self.store.set_meta(
@@ -405,7 +417,7 @@ class Service:
         while not stop.is_set():
             await self.guarded("monitor", self.monitor)
             await self.guarded("start downloads", self.start_downloads)
-            self.read_messages()
+            await self.guarded("messages", self.read_messages)
 
             if until_done and self.finished():
                 stop.set()

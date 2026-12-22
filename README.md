@@ -132,7 +132,7 @@ Soulseek users run their own rules, and some of what you'll see looks worse than
 - **`Too many files` or `Too many megabytes`**: that user's queue for you is full. It's normal for popular sharers; it moves on to the next source, and tries them again at the next search.
 - **`Cancelled`, `File not shared.`, `File read error.`**: the file went away or their client gave up. It moves on.
 - **`Banned`, or refusals about sharing or leeching**: usually the user wants something shared back. If these keep growing, `shared_dirs` is the fix, but only share what you're allowed to redistribute.
-- **`Verification required`, and messages asking you to type a word to prove you're human**: bot checks run by some users. It never replies to private messages, so those users are skipped.
+- **`Verification required`, and messages asking you to type a word to prove you're human**: bot checks run by some users. It answers them with the word they ask for, once per user each run, and searches again for releases that user turned down, so the download gets another go. It doesn't reply to any other message.
 
 Refusals over the last 7 days appear in `slsk status` and the dashboard; private messages appear in the activity log.
 

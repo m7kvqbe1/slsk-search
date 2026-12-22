@@ -568,6 +568,12 @@ class Store:
             ).fetchone()[0]
             return "found" if remaining else self.schedule_retry(connection, release_id, reason, policy, now)
 
+    def failed_from(self, username: str) -> list[int]:
+        rows = self.connection.execute(
+            "SELECT DISTINCT release_id FROM candidates WHERE username = ? AND outcome = 'failed'", (username,)
+        )
+        return [row[0] for row in rows]
+
     def retry(self, release_ids: Iterable[int], now: float) -> int:
         ids = tuple(release_ids)
         return self.connection.execute(

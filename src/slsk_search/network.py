@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from aioslsk.client import SoulSeekClient
-from aioslsk.commands import PeerGetDirectoryContentCommand
+from aioslsk.commands import PeerGetDirectoryContentCommand, PrivateMessageCommand
 from aioslsk.events import PrivateMessageEvent
 from aioslsk.exceptions import AioSlskException
 from aioslsk.search.model import SearchRequest, SearchResult
@@ -77,6 +77,8 @@ class Gateway(Protocol):
     async def rescan_shares(self) -> tuple[int, int]: ...
 
     def messages(self) -> list[tuple[str, str]]: ...
+
+    async def send_message(self, username: str, text: str) -> None: ...
 
 
 def build_settings(username: str, password: str, port: int, upnp: bool) -> Settings:
@@ -154,6 +156,9 @@ class AioslskGateway:
     def messages(self) -> list[tuple[str, str]]:
         received, self.inbox = self.inbox, []
         return received
+
+    async def send_message(self, username: str, text: str) -> None:
+        await self.client.execute(PrivateMessageCommand(username, text))
 
     async def search(self, query: str, window: float) -> list[SearchResult]:
         if self.client.session is None:

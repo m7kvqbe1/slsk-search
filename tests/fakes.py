@@ -28,6 +28,7 @@ class FakeGateway:
         self.searched: list[str] = []
         self.rescans = 0
         self.inbox: list[tuple[str, str]] = []
+        self.sent: list[tuple[str, str]] = []
 
     async def search(self, query: str, window: float) -> list[SearchResult]:
         self.searched.append(query)
@@ -55,6 +56,9 @@ class FakeGateway:
     def messages(self) -> list[tuple[str, str]]:
         received, self.inbox = self.inbox, []
         return received
+
+    async def send_message(self, username: str, text: str) -> None:
+        self.sent.append((username, text))
 
     async def rescan_shares(self) -> tuple[int, int]:
         self.rescans += 1

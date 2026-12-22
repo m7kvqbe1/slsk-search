@@ -283,12 +283,43 @@ def test_private_messages_are_logged_once(store, config):
     service = make_service(store, config, gateway)
     gateway.inbox = [("alice", "Please share some files before downloading")]
 
-    service.read_messages()
-    service.read_messages()
+    run(service.read_messages())
+    run(service.read_messages())
 
     assert [(event.kind, event.message) for event in store.events()] == [
         ("message", "alice: Please share some files before downloading")
     ]
+
+
+CHALLENGE = 'To prove you are a human downloading these files, please type "lantern" in this chat.'
+
+
+def test_a_bot_check_is_answered_once_and_the_release_searched_again(store, config):
+    gateway = FakeGateway(results={QUERY: [kindred("alice")]})
+    service = prepared(store, config, gateway)
+    run(service.start_downloads())
+    gateway.set_all("alice", "failed", reason="Verification required")
+    run(service.monitor())
+
+    gateway.inbox = [("alice", CHALLENGE)]
+    run(service.read_messages())
+    gateway.inbox = [("alice", CHALLENGE)]
+    run(service.read_messages())
+
+    [release] = store.releases()
+    assert gateway.sent == [("alice", "lantern")]
+    assert (release.status, release.next_attempt_at) == ("pending", 0)
+    assert ("answered", "alice: lantern") in [(event.kind, event.message) for event in store.events()]
+
+
+def test_a_bot_check_from_someone_never_downloaded_from_is_still_answered(store, config):
+    gateway = FakeGateway()
+    service = make_service(store, config, gateway)
+
+    gateway.inbox = [("bob", CHALLENGE)]
+    run(service.read_messages())
+
+    assert gateway.sent == [("bob", "lantern")]
 
 
 def test_releases_with_nothing_to_search_for_are_skipped_not_searched(store, config):
