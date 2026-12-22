@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.5.1 (2026-12-22)
+
+### Bug Fixes
+
+- Reject a folder that names another of the label's catalogue numbers
+  ([`cd3abd1`](https://github.com/m7kvqbe1/slsk-search/commit/cd3abd16df307a5c0ddfd304405083349c4427d0))
+
+
 ## v0.5.0 (2026-12-22)
 
 ### Features
