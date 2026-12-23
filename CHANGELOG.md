@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.2 (2026-12-23)
+
+### Bug Fixes
+
+- Require a one-word artist to open a name in the parent folder too
+  ([`18a594b`](https://github.com/m7kvqbe1/slsk-search/commit/18a594bc4ed9a8697c0efe9cce5e45f1286b442e))
+
+
 ## v0.6.1 (2026-12-23)
 
 ### Bug Fixes
