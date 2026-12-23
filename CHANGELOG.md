@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.0 (2026-12-23)
+
+### Features
+
+- Wait up to 6 hours for a source that has put the request in its upload queue
+  ([`4a13f0b`](https://github.com/m7kvqbe1/slsk-search/commit/4a13f0b0a8f481d635a5fd9a09b9d313efa3ec08))
+
+
 ## v0.5.1 (2026-12-22)
 
 ### Bug Fixes
