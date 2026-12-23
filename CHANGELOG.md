@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.3 (2026-12-23)
+
+### Bug Fixes
+
+- Remember a source queued the request so a restart keeps the queued timeout
+  ([`d470027`](https://github.com/m7kvqbe1/slsk-search/commit/d47002727f995a4d4ee52dbe855dbefc29a82c6a))
+
+
 ## v0.6.2 (2026-12-23)
 
 ### Bug Fixes
