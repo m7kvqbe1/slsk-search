@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.1 (2026-12-23)
+
+### Bug Fixes
+
+- Start the stall clock when a queued source sends its first bytes
+  ([`528bcb2`](https://github.com/m7kvqbe1/slsk-search/commit/528bcb28020bbc734f1adf2477d95efbad9b629c))
+
+
 ## v0.6.0 (2026-12-23)
 
 ### Features
