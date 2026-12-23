@@ -740,6 +740,21 @@ def test_a_one_word_artist_in_the_folder_name_must_open_a_part(line, folder, rea
 
 
 @pytest.mark.parametrize(
+    ("folder", "reason"),
+    [
+        ("share\\Audio sample - mp3\\Drift", "artist not in the path"),
+        ("share\\Lossy Sample\\Drift", "artist not in the path"),
+        ("share\\Sample\\Drift", None),
+        ("share\\Sample Collection\\Drift", None),
+        ("share\\2019 - Sample\\Drift", None),
+        ("share\\Kit Arlo feat. Sample\\Drift", None),
+    ],
+)
+def test_a_one_word_artist_in_the_parent_folder_must_open_a_part(folder, reason):
+    assert mismatch(parse_release("Sample - Drift"), FolderCandidate("alice", folder, (), True, 0, 0)) == reason
+
+
+@pytest.mark.parametrize(
     ("line", "folder", "reason"),
     [
         ("Mark Farina - Mushroom Jazz", "Music\\Mark Farina\\Tribe Sampler Mushroom Jazz (2025)", "compilation"),

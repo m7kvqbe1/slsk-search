@@ -504,14 +504,16 @@ def artist_present(artist: list[str], candidate: FolderCandidate, followers: fro
         for index, word in enumerate(found)
         for before, after in [(found[:index], found[index + 1 :])]
     )
-    ends_in_parent = any(
-        word == artist[0] and (after[:1] and after[0] in ARTIST_FOLDER_WORDS or ends_the_name(after, followers))
+    opens_parent = any(
+        word == artist[0]
+        and (not before or is_tag_word(before[-1]) or before[-1] in CREDIT_WORDS)
+        and (after[:1] and after[0] in ARTIST_FOLDER_WORDS or ends_the_name(after, followers))
         for found in (words(part) for part in NAME_SEPARATOR.split(parent))
         for index, word in enumerate(found)
-        for after in [found[index + 1 :]]
+        for before, after in [(found[:index], found[index + 1 :])]
     )
     return (
-        ends_in_parent
+        opens_parent
         or opens_a_part
         or any(after_numbers(words(main_part(ancestor))) == artist for ancestor in ancestors)
     )
