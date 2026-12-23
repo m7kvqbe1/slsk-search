@@ -341,8 +341,10 @@ class Service:
         statuses = await self.refresh(download)
         failures = [status for status in statuses if status.state in FAILED_STATES]
         received = sum(status.received for status in statuses)
-        progressed = received >= (download.release.progress_bytes or 0) + MIN_PROGRESS
-        idle_for = now - (download.release.progress_at or now)
+        started = any(status.received > 0 or status.state == "complete" for status in statuses)
+        first_bytes = started and not download.release.progress_bytes
+        progressed = received >= (download.release.progress_bytes or 0) + MIN_PROGRESS or first_bytes
+        idle_for = 0 if first_bytes else now - (download.release.progress_at or now)
 
         if progressed:
             self.store.mark_progress(download.release.id, now, received)
@@ -356,8 +358,6 @@ class Service:
             self.store.record_refusal(download.candidate.username, reason, now)
             await self.fail(download, reason)
             return
-
-        started = any(status.received > 0 or status.state == "complete" for status in statuses)
 
         queued = any(status.remotely_queued for status in statuses)
         start_timeout = self.config.queued_timeout if queued else self.config.start_timeout
