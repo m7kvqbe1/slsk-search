@@ -23,6 +23,7 @@ ADDED_COLUMNS = {
     "progress_bytes": "INTEGER",
     "searched_at": "REAL",
     "searches": "INTEGER NOT NULL DEFAULT 0",
+    "queued_at": "REAL",
 }
 STATUSES = ("pending", "found", "downloading", "done", "given_up", "skipped")
 
@@ -47,7 +48,8 @@ CREATE TABLE IF NOT EXISTS releases (
     upgrade_from INTEGER,
     progress_bytes INTEGER,
     searched_at REAL,
-    searches INTEGER NOT NULL DEFAULT 0
+    searches INTEGER NOT NULL DEFAULT 0,
+    queued_at REAL
 );
 CREATE TABLE IF NOT EXISTS candidates (
     id INTEGER PRIMARY KEY,
@@ -132,6 +134,7 @@ class Release:
     progress_bytes: int | None
     searched_at: float | None
     searches: int
+    queued_at: float | None
 
     @property
     def spec(self) -> ReleaseSpec:
@@ -484,7 +487,8 @@ class Store:
             )
             connection.execute("UPDATE candidates SET outcome = 'active' WHERE id = ?", (candidate_id,))
             connection.execute(
-                "UPDATE releases SET status = 'downloading', candidate_id = ?, progress_at = ?, progress_bytes = 0, updated_at = ? "
+                "UPDATE releases SET status = 'downloading', candidate_id = ?, progress_at = ?, progress_bytes = 0, "
+                "queued_at = NULL, updated_at = ? "
                 "WHERE id = ?",
                 (candidate_id, now, now, release_id),
             )
@@ -507,6 +511,12 @@ class Store:
             "UPDATE files SET local_path = ? || substr(local_path, ?) "
             "WHERE candidate_id = ? AND substr(local_path, 1, ?) = ?",
             (new, len(old) + 1, candidate_id, len(old), old),
+        )
+
+    def mark_queued(self, release_id: int, now: float) -> None:
+        self.connection.execute(
+            "UPDATE releases SET queued_at = ?, updated_at = ? WHERE id = ? AND queued_at IS NULL",
+            (now, now, release_id),
         )
 
     def mark_progress(self, release_id: int, now: float, received: int) -> None:

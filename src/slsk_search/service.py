@@ -359,7 +359,10 @@ class Service:
             await self.fail(download, reason)
             return
 
-        queued = any(status.remotely_queued for status in statuses)
+        queued = download.release.queued_at is not None or any(status.remotely_queued for status in statuses)
+
+        if queued and download.release.queued_at is None:
+            self.store.mark_queued(download.release.id, now)
         start_timeout = self.config.queued_timeout if queued else self.config.start_timeout
 
         if not started:

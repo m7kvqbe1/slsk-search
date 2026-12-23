@@ -72,7 +72,7 @@ For `Unknown Artist`, `Various` and `VA`:
 - **Finished files stay finished:** some peers send a file again after it's done, which puts the transfer back in the queue. A file that has completed once, or is already on disk at its full size, still counts as finished, so the release completes instead of stalling.
 - **A stuck peer can't stall everything:** listing a folder, queueing, re-queueing or releasing a transfer gives up after a minute and logs a warning (a listing that times out falls back to the files the search found), so one peer connection that never closes can't stop the other downloads being tracked. A search that hasn't come back a minute after its `search_window` is abandoned the same way, so the search loop moves on.
 - **Stray files:** a file a peer sends again after its release has finished is saved to `~/.slsk-search/unrequested` rather than loose in the downloads folder.
-- **Restarts:** unfinished files resume from where they stopped. Time the service was down doesn't count towards `start_timeout`, `queued_timeout` or `stall_timeout`.
+- **Restarts:** unfinished files resume from where they stopped. Time the service was down doesn't count towards `start_timeout`, `queued_timeout` or `stall_timeout`, and a source that had already put the request in its upload queue keeps `queued_timeout` while it reconnects.
 - **Sharing:** `shared_dirs` are scanned at startup. When the downloads folder is inside one, the share is rescanned after each finished release so it's offered straight away. Share only what you're allowed to redistribute.
 
 ## Searching and retrying

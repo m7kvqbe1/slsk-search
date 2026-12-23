@@ -436,6 +436,23 @@ def test_source_that_has_queued_the_request_is_dropped_after_the_queued_timeout(
     ]
 
 
+def test_a_queued_source_keeps_the_queued_timeout_across_a_restart(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice"), kindred("bob", has_free_slots=False)]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+    gateway.set_all("alice", "queued", received=0, remotely_queued=True)
+    run(service.monitor())
+
+    gateway.set_all("alice", "queued", received=0)
+    clock.now += 200
+    run(make_service(store, config, gateway, clock).monitor())
+
+    [release] = store.releases()
+    assert release.status == "downloading"
+    assert store.candidate(release.candidate_id).username == "alice"
+
+
 def test_source_that_starts_after_a_long_queue_gets_the_full_stall_timeout_from_then(store, config):
     clock = Clock()
     gateway = FakeGateway(results={QUERY: [kindred("alice")]})
