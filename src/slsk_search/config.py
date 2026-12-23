@@ -36,6 +36,9 @@ max_active_releases = 20
 # Seconds to wait for a source to send its first bytes before trying the next one.
 start_timeout = 1200
 
+# Seconds to wait once a source has put the request in its upload queue, before trying the next one.
+queued_timeout = 21600
+
 # Seconds without 1 MB of progress, once a source has started sending, before trying the next one.
 stall_timeout = 3600
 
@@ -64,6 +67,7 @@ class Config:
     search_interval: float = 30
     max_active_releases: int = 20
     start_timeout: float = 1200
+    queued_timeout: float = 21600
     stall_timeout: float = 3600
     retry_backoff: tuple[int, ...] = (3600, 14400, 43200, 86400)
     max_attempts: int = 0

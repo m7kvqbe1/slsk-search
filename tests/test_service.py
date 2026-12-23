@@ -35,6 +35,7 @@ def config(tmp_path):
         search_interval=0,
         stall_timeout=100,
         start_timeout=50,
+        queued_timeout=500,
         retry_backoff=(60,),
         max_attempts=2,
         max_active_releases=2,
@@ -398,6 +399,39 @@ def test_source_that_never_starts_is_dropped_after_the_start_timeout(store, conf
     [release] = store.releases()
     assert store.candidate(release.candidate_id).username == "bob"
     assert "alice didn't start within 1 min, trying next source" in [
+        event.message.split(": ", 1)[1] for event in store.events()
+    ]
+
+
+def test_source_that_has_queued_the_request_gets_the_longer_queued_timeout(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice"), kindred("bob", has_free_slots=False)]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "queued", received=0, remotely_queued=True)
+    clock.now += 200
+    run(service.monitor())
+
+    [release] = store.releases()
+    assert release.status == "downloading"
+    assert store.candidate(release.candidate_id).username == "alice"
+
+
+def test_source_that_has_queued_the_request_is_dropped_after_the_queued_timeout(store, config):
+    clock = Clock()
+    gateway = FakeGateway(results={QUERY: [kindred("alice"), kindred("bob", has_free_slots=False)]})
+    service = prepared(store, config, gateway, clock)
+    run(service.start_downloads())
+
+    gateway.set_all("alice", "queued", received=0, remotely_queued=True)
+    clock.now += 600
+    run(service.monitor())
+    run(service.start_downloads())
+
+    [release] = store.releases()
+    assert store.candidate(release.candidate_id).username == "bob"
+    assert "alice didn't start within 8 min, trying next source" in [
         event.message.split(": ", 1)[1] for event in store.events()
     ]
 

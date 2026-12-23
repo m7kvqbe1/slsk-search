@@ -59,6 +59,7 @@ class TransferStatus:
     state: str
     received: int
     reason: str | None
+    remotely_queued: bool = False
 
 
 class Gateway(Protocol):
@@ -209,6 +210,7 @@ class AioslskGateway:
             TRANSFER_STATES.get(transfer.state.VALUE, "queued"),
             transfer.bytes_transfered,
             transfer.fail_reason or transfer.abort_reason,
+            transfer.remotely_queued,
         )
 
     async def discard(self, username: str, remote_path: str) -> None:

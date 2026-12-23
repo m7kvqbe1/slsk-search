@@ -64,6 +64,13 @@ class FakeGateway:
         self.rescans += 1
         return (1, 20)
 
-    def set_all(self, username: str, state: str, received: int = 1000, reason: str | None = None) -> None:
+    def set_all(
+        self,
+        username: str,
+        state: str,
+        received: int = 1000,
+        reason: str | None = None,
+        remotely_queued: bool = False,
+    ) -> None:
         for key in [key for key in self.transfers if key[0] == username]:
-            self.transfers[key] = TransferStatus(state, received, reason)
+            self.transfers[key] = TransferStatus(state, received, reason, remotely_queued)

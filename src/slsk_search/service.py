@@ -359,8 +359,12 @@ class Service:
 
         started = any(status.received > 0 or status.state == "complete" for status in statuses)
 
-        if not started and idle_for > self.config.start_timeout:
-            await self.fail(download, f"didn't start within {round(self.config.start_timeout / 60)} min")
+        queued = any(status.remotely_queued for status in statuses)
+        start_timeout = self.config.queued_timeout if queued else self.config.start_timeout
+
+        if not started:
+            if idle_for > start_timeout:
+                await self.fail(download, f"didn't start within {round(start_timeout / 60)} min")
             return
 
         if not progressed and idle_for > self.config.stall_timeout:
