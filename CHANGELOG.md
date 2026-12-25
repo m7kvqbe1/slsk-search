@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.4 (2026-12-25)
+
+### Bug Fixes
+
+- Fetch identical unnumbered copies of a track once
+  ([`43ceb58`](https://github.com/m7kvqbe1/slsk-search/commit/43ceb583a272500285f72a099f215070e0e39ec0))
+
+
 ## v0.6.3 (2026-12-23)
 
 ### Bug Fixes
