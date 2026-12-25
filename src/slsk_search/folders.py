@@ -189,11 +189,17 @@ def track_key(file: FolderFile) -> tuple[str, tuple[str, ...]] | None:
     return (found[start], tuple(title)) if title else None
 
 
+def copy_key(file: FolderFile) -> tuple[tuple[str, ...], int]:
+    found = words(file.name.rsplit(".", 1)[0])
+    name = found[:-1] if len(found) > 1 and COPY_MARKER.fullmatch(found[-1]) else found
+    return tuple(name), file.size
+
+
 def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
-    copies: dict[tuple[str, tuple[str, ...]] | str, list[FolderFile]] = defaultdict(list)
+    copies: dict[tuple[str, tuple[str, ...]] | tuple[tuple[str, ...], int], list[FolderFile]] = defaultdict(list)
 
     for file in files:
-        copies[track_key(file) or file.name].append(file)
+        copies[track_key(file) or copy_key(file)].append(file)
 
     kept = {max(group, key=lambda file: (file.size, -len(file.name))) for group in copies.values()}
     return [file for file in files if file in kept]

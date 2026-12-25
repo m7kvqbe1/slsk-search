@@ -427,6 +427,16 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
             [("selection_one.mp3", 16), ("selection_two.mp3", 16)],
             ["selection_one.mp3", "selection_two.mp3"],
         ),
+        (
+            "@@x\\Lumen\\With Wit",
+            [("Lumen - Holy Ghost-1.mp3", 19), ("Lumen - Holy Ghost.mp3", 19)],
+            ["Lumen - Holy Ghost.mp3"],
+        ),
+        (
+            "@@x\\Lumen\\Rooms",
+            [("Lumen - Rooms 1.mp3", 19), ("Lumen - Rooms.mp3", 17)],
+            ["Lumen - Rooms 1.mp3", "Lumen - Rooms.mp3"],
+        ),
     ],
 )
 def test_duplicate_copies_of_a_track_are_fetched_once(folder, names, expected):
