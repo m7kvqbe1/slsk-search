@@ -189,10 +189,12 @@ def track_key(file: FolderFile) -> tuple[str, tuple[str, ...]] | None:
     return (found[start], tuple(title)) if title else None
 
 
+def without_copy_markers(found: list[str]) -> list[str]:
+    return without_copy_markers(found[:-1]) if len(found) > 1 and COPY_MARKER.fullmatch(found[-1]) else found
+
+
 def copy_key(file: FolderFile) -> tuple[tuple[str, ...], int]:
-    found = words(file.name.rsplit(".", 1)[0])
-    name = found[:-1] if len(found) > 1 and COPY_MARKER.fullmatch(found[-1]) else found
-    return tuple(name), file.size
+    return tuple(without_copy_markers(words(file.name.rsplit(".", 1)[0]))), file.size
 
 
 def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
