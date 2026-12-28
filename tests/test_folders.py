@@ -438,6 +438,16 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
             ["Lumen - Holy Ghost.mp3"],
         ),
         (
+            "@@x\\Lumen\\LMN 002",
+            [("02 Harbour Lights.mp3", 11), ("1-02 Harbour Lights.mp3", 10)],
+            ["02 Harbour Lights.mp3"],
+        ),
+        (
+            "@@x\\Lumen\\LMN 002",
+            [("1-02 Harbour Lights.mp3", 11), ("2-02 Harbour Lights.mp3", 10)],
+            ["1-02 Harbour Lights.mp3", "2-02 Harbour Lights.mp3"],
+        ),
+        (
             "@@x\\Lumen\\Rooms",
             [("Lumen - Rooms 1.mp3", 19), ("Lumen - Rooms.mp3", 17)],
             ["Lumen - Rooms 1.mp3", "Lumen - Rooms.mp3"],

@@ -76,6 +76,7 @@ NAME_SEPARATOR = re.compile(r"[-–—()\[\]{}+,;&]")
 TRACK_NUMBER = re.compile(r"(\d{1,2})(?=[\s._-])")
 VINYL_POSITION = re.compile(r"([a-h])(\d)(?=[\s._-])", re.IGNORECASE)
 DISC_AND_TRACK = re.compile(r"\d{1,2}[-.]\d{1,2}\D")
+FIRST_DISC = re.compile(r"^0?1[-.](?=\d{1,2}\D)")
 IDENTIFIER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 SCENE_GROUP = re.compile(r"-(?:19|20)\d{2}-([A-Za-z0-9_]+)$")
 SIDE_SEPARATOR = re.compile(r"\s+/\s+")
@@ -174,7 +175,7 @@ def single_format(files: Iterable[FolderFile], formats: tuple[str, ...] = ()) ->
 
 
 def track_key(file: FolderFile) -> tuple[str, tuple[str, ...]] | None:
-    found = words(file.name.rsplit(".", 1)[0])
+    found = words(FIRST_DISC.sub("", file.name.rsplit(".", 1)[0], count=1))
     folder = set(words(split_remote_path(file.remote_path)[0]))
     positions = [
         index for index, word in enumerate(found) if TRACK_POSITION.fullmatch(word) and set(found[:index]) <= folder
