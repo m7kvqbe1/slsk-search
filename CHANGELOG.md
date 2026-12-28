@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.5 (2026-12-28)
+
+### Bug Fixes
+
+- Treat repeated copy numbers on an unnumbered track as one copy
+  ([`31139c9`](https://github.com/m7kvqbe1/slsk-search/commit/31139c99c94ecc5f011b9bed8d26e08a12ece6f5))
+
+
 ## v0.6.4 (2026-12-25)
 
 ### Bug Fixes
