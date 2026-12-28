@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.6 (2026-12-28)
+
+### Bug Fixes
+
+- Treat a disc-one prefix as the same track number when spotting duplicate copies
+  ([`4bf5164`](https://github.com/m7kvqbe1/slsk-search/commit/4bf5164206f03496b1ebf50a6b4eb88d29c370da))
+
+
 ## v0.6.5 (2026-12-28)
 
 ### Bug Fixes
