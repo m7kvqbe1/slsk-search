@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.7 (2026-12-29)
+
+### Bug Fixes
+
+- Treat same-size files at the same track position as one copy
+  ([`727f8df`](https://github.com/m7kvqbe1/slsk-search/commit/727f8df7788d2ec4a10b34619d9b816b5d879b7e))
+
+
 ## v0.6.6 (2026-12-28)
 
 ### Bug Fixes
