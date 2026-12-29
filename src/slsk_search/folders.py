@@ -1,7 +1,7 @@
 import os
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import pairwise, takewhile
@@ -198,14 +198,27 @@ def copy_key(file: FolderFile) -> tuple[tuple[str, ...], int]:
     return tuple(without_copy_markers(words(file.name.rsplit(".", 1)[0]))), file.size
 
 
-def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
-    copies: dict[tuple[str, tuple[str, ...]] | tuple[tuple[str, ...], int], list[FolderFile]] = defaultdict(list)
+def named_copy_key(file: FolderFile) -> Hashable:
+    return track_key(file) or copy_key(file)
+
+
+def recording_key(file: FolderFile) -> Hashable:
+    key = track_key(file)
+    return (key[0], file.size) if key else file
+
+
+def largest_of_each(files: list[FolderFile], key: Callable[[FolderFile], Hashable]) -> list[FolderFile]:
+    copies: dict[Hashable, list[FolderFile]] = defaultdict(list)
 
     for file in files:
-        copies[track_key(file) or copy_key(file)].append(file)
+        copies[key(file)].append(file)
 
     kept = {max(group, key=lambda file: (file.size, -len(file.name))) for group in copies.values()}
     return [file for file in files if file in kept]
+
+
+def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
+    return largest_of_each(largest_of_each(files, named_copy_key), recording_key)
 
 
 def estimated_bitrate(item: FileData) -> int | None:
