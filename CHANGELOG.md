@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.8 (2026-12-31)
+
+### Bug Fixes
+
+- Treat a cut-short copy of an unnumbered file of the same size as one copy
+  ([`9d10fad`](https://github.com/m7kvqbe1/slsk-search/commit/9d10fad2ed11dc6a1d453027f42c31f0f1a923a4))
+
+
 ## v0.6.7 (2026-12-29)
 
 ### Bug Fixes
