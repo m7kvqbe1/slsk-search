@@ -466,6 +466,16 @@ def test_folders_holding_several_formats_keep_only_one(formats, extension):
             [("Lumen - B1 Harbour Lights.mp3", 15), ("Lumen - B1 Harbour Lights (Dub).mp3", 16)],
             ["Lumen - B1 Harbour Lights.mp3", "Lumen - B1 Harbour Lights (Dub).mp3"],
         ),
+        (
+            "@@x\\Lumen\\Vale Remixed",
+            [("LUMEN - Harbour Lights (Rook Emoti-1.mp3", 12), ("LUMEN - Harbour Lights (Rook Emotion.mp3", 12)],
+            ["LUMEN - Harbour Lights (Rook Emotion.mp3"],
+        ),
+        (
+            "@@x\\Lumen\\Vale Remixed",
+            [("Lumen - Harbour Lights.mp3", 12), ("Lumen - Harbour Lights Dub.mp3", 13)],
+            ["Lumen - Harbour Lights.mp3", "Lumen - Harbour Lights Dub.mp3"],
+        ),
     ],
 )
 def test_duplicate_copies_of_a_track_are_fetched_once(folder, names, expected):

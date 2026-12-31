@@ -100,6 +100,7 @@ HIGH_BITRATE = 300
 NUMBER_OR_DISC = re.compile(r"\d+|(cd|disc|disk)\d*")
 TRACK_POSITION = re.compile(r"(?:\d+-)?\d+|[a-h]\d{0,2}")
 COPY_MARKER = re.compile(r"\d|copy")
+CUT_SHORT_COPY = re.compile(r"-\d+$")
 JOINING_WORDS = frozenset({"and"})
 CREDIT_WORDS = frozenset({"feat", "ft", "featuring", "pres", "presents", "vs", "x", "by", "and", "with", "aka"})
 
@@ -217,8 +218,27 @@ def largest_of_each(files: list[FolderFile], key: Callable[[FolderFile], Hashabl
     return [file for file in files if file in kept]
 
 
+def stem(file: FolderFile) -> str:
+    return file.name.rsplit(".", 1)[0]
+
+
+def is_cut_short_copy(file: FolderFile, files: list[FolderFile]) -> bool:
+    shortened = CUT_SHORT_COPY.sub("", stem(file))
+    return shortened != stem(file) and any(
+        other.size == file.size
+        and not CUT_SHORT_COPY.search(stem(other))
+        and stem(other).startswith(shortened)
+        and stem(other) != shortened
+        for other in files
+    )
+
+
+def without_cut_short_copies(files: list[FolderFile]) -> list[FolderFile]:
+    return [file for file in files if not is_cut_short_copy(file, files)]
+
+
 def distinct_tracks(files: list[FolderFile]) -> list[FolderFile]:
-    return largest_of_each(largest_of_each(files, named_copy_key), recording_key)
+    return without_cut_short_copies(largest_of_each(largest_of_each(files, named_copy_key), recording_key))
 
 
 def estimated_bitrate(item: FileData) -> int | None:
